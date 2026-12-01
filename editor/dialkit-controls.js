@@ -990,6 +990,8 @@
       .lw-thumb .card { position: absolute; border-radius: 2px; background: var(--card, #221d18); }
       /* Name and scroll time beside the thumbnail */
       .lw-stop:hover { background: rgba(255,255,255,.08); }
+      .lw-live { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+      .lw-thumb.has-live > :not(.lw-live) { display: none; }
       .lw-tag { display: flex; flex-direction: column; gap: 1px; min-width: 0; text-align: left; line-height: 1.3; }
       .lw-tag b { font-weight: 500; font-size: 12px; color: #fff; }
       .lw-tag em { font-style: normal; font-size: 11px; color: rgba(255,255,255,.5); }
@@ -1085,6 +1087,43 @@
       }
     }
 
+    /* Live thumbnails: when the page rests at a state, a copy of the real page
+       (current text, fonts, colours, photos, the video's current frame) is
+       scaled into that state's thumbnail. Refreshed every few seconds while
+       resting there, so edits show up. Unvisited states keep the sketch. */
+    function snapshot(stopId) {
+      const thumb = dock.element.querySelector(`.lw-stop[data-stop="${stopId}"] .lw-thumb`);
+      const stage = document.getElementById('stage');
+      if (!thumb || !stage) return;
+      const W = stage.clientWidth, H = stage.clientHeight;
+      if (!W || !H || !thumb.clientHeight) return;
+      const clone = stage.cloneNode(true);
+      clone.removeAttribute('id');
+      clone.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+      clone.querySelectorAll('.lw-text-outline').forEach(n => n.classList.remove('lw-text-outline'));
+      clone.style.cssText += ';position:absolute;left:0;top:0;right:auto;bottom:auto;width:' + W + 'px;height:' + H + 'px;overflow:hidden;background:var(--cream);transform:none;';
+      // The video becomes a still of its current frame
+      const v = stage.querySelector('video'), cv = clone.querySelector('video');
+      if (cv) {
+        const c = document.createElement('canvas');
+        c.width = 480; c.height = Math.round(480 * ((v && v.videoHeight) || 9) / ((v && v.videoWidth) || 16));
+        c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;';
+        try { if (v && v.readyState >= 2) c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); } catch (e) {}
+        cv.replaceWith(c);
+      }
+      const holder = document.createElement('div');
+      holder.className = 'lw-live';
+      holder.style.width = W + 'px';
+      holder.style.height = H + 'px';
+      holder.style.transform = `scale(${thumb.clientHeight / H})`;
+      holder.appendChild(clone);
+      thumb.querySelectorAll(':scope > .lw-live').forEach(n => n.remove());
+      thumb.appendChild(holder);
+      thumb.classList.add('has-live');
+    }
+    const shotAt = {};
+    let restPos = -1, restSince = 0;
+
     // Live state: which page state is current, and how far through the scroll
     let lastMini = '';
     dockTick = () => {
@@ -1097,6 +1136,15 @@
       const pos = Math.max(0, Math.min(STEP2, (E.lenis ? E.lenis.scroll : scrollY) / H));
       const st = stops();
       const near = st.reduce((a, b) => (Math.abs(b.at - pos) < Math.abs(a.at - pos) ? b : a));
+      // Snapshot once the page has rested at a state for a moment (intro finished)
+      const now = performance.now();
+      if (Math.abs(pos - restPos) > 0.002) { restPos = pos; restSince = now; }
+      const intro = DialKit.TimelineStore.getTransport('lw-intro-v2');
+      const introDone = !intro || (!intro.playing && intro.time >= intro.duration - 0.01);
+      if (introDone && Math.abs(near.at - pos) < 0.01 && now - restSince > 400 && now - (shotAt[near.id] || 0) > 2500) {
+        shotAt[near.id] = now;
+        snapshot(near.id);
+      }
       const key = `${near.id}|${pos.toFixed(3)}|${st[1].at.toFixed(3)}`;
       if (key === lastMini) return;
       lastMini = key;
