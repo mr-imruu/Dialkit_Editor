@@ -1,3 +1,10 @@
+> **Dialkit_Editor** is the full [DialKit](https://github.com/joshpuckett/dialkit)
+> source by Josh Puckett (MIT, history included), plus a customised editor in
+> [`editor/`](editor/README.md). The editor adds layer-wise intro and scroll
+> timelines, a Figma-style Text panel with Google or uploaded fonts, and a
+> Media panel with image and video uploaders, built on DialKit's vanilla
+> build. Everything below is DialKit's own README.
+
 # DialKit
 
 Live controls for tuning interfaces. Adjust values, compare versions, and edit animation timing in your running app.

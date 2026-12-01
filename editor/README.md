@@ -58,7 +58,7 @@ DialKit ships bundled, so nothing needs installing and there's no build step.
 
 ## Setup
 
-Put this repo in your project as `dialkit_editor/`. Then load DialKit's
+Copy the `editor/` folder into your project as `dialkit_editor/`. Then load DialKit's
 stylesheet and browser build, then the page engine, then the editor:
 
 ```html
