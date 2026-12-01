@@ -154,7 +154,15 @@ export const ThumbnailStore = /* @__PURE__ */ pageSingleton('ThumbnailStore', ()
  * Capture the visible viewport, excluding DialKit's own UI.
  * Resolves null when the page can't be rasterized (e.g. tainted canvas).
  */
-export async function captureViewport(): Promise<Capture | null> {
+let inflightCapture: Promise<Capture | null> | null = null;
+
+export function captureViewport(): Promise<Capture | null> {
+  // Panels asking at the same moment share one rasterization of the page.
+  inflightCapture ??= rasterizeOnce().finally(() => { inflightCapture = null; });
+  return inflightCapture;
+}
+
+async function rasterizeOnce(): Promise<Capture | null> {
   if (typeof window === 'undefined') return null;
   try {
     const canvas = await rasterizeViewport({

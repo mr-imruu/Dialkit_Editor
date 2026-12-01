@@ -33,3 +33,4 @@ export { createDialTimelineRoot, DialTimeline } from './DialTimeline';
 export type { DialTimelineHandle, DialTimelineOptions, DialTimelineProps } from './DialTimeline';
 export { createDialStudio } from './studio';
 export type { DialStudio, DialStudioOptions, StudioTab, StudioStop, StudioMap, StudioTimelineTab, StudioLayer, StudioLayers, StudioPage } from './studio';
+export { setAutoVersionThumbnails } from '../versions/controller';

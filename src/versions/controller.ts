@@ -52,6 +52,12 @@ export type ThumbnailWatcher = {
  * thumbnail gets one as soon as the page settles on it, before any edits, so
  * saving those edits as a new version leaves it with its own picture.
  */
+/* Whether a panel's missing thumbnail is captured automatically after load.
+   Capturing rasterizes the whole page, which is heavy on media-rich pages;
+   with this off, thumbnails are only taken when a version is saved. */
+let autoThumbnails = true;
+export function setAutoVersionThumbnails(on: boolean): void { autoThumbnails = on; }
+
 export function watchVersionThumbnails(panelId: string): ThumbnailWatcher {
   const activeKey = () => versionKey(DialStore.getActivePresetId(panelId));
   const valuesOf = () => JSON.stringify(DialStore.getValues(panelId));
@@ -87,7 +93,7 @@ export function watchVersionThumbnails(panelId: string): ThumbnailWatcher {
   const captureMissingSoon = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
-      if (stopped || ThumbnailStore.get(panelId, activeKey()) || DialStore.hasEdits(panelId)) return;
+      if (stopped || !autoThumbnails || ThumbnailStore.get(panelId, activeKey()) || DialStore.hasEdits(panelId)) return;
       if (document.querySelector('.dialkit-version-overlay, .dialkit-appshot')) { captureMissingSoon(); return; }
       void capture();
     }, SETTLE_DELAY_MS);
