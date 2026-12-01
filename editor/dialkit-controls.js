@@ -317,16 +317,19 @@
   // Controls tab: Fonts
   const fontKit = DialKit.createDialKit('Fonts', {
     sans: {
+      _collapsed: true,
       font: { type: 'select', options: SANS, default: 'Inter' },
       custom: { type: 'text', default: '', placeholder: 'Any Google Font, e.g. Sora' },
       upload: { type: 'action', label: 'Upload font file…' },
     },
     serif: {
+      _collapsed: true,
       font: { type: 'select', options: SERIF, default: 'Libre Caslon Text' },
       custom: { type: 'text', default: '', placeholder: 'Any Google Font, e.g. Lora' },
       upload: { type: 'action', label: 'Upload font file…' },
     },
     accent: {
+      _collapsed: true,
       font: { type: 'select', options: ACCENT, default: 'Fraunces' },
       custom: { type: 'text', default: '', placeholder: 'Any Google Font, e.g. Gloock' },
       upload: { type: 'action', label: 'Upload font file…' },
@@ -656,13 +659,13 @@
 
   /* ───────── Inspector tabs ─────────
      Two tabs under the inspector header. Controls: the category sections
-     (Text, Fonts, Media, Colours, Debug). Playback: playback, loader and
+     (Text, with base fonts merged in; Media, Colours, Debug). Playback: playback, loader and
      scroll feel. The last tab you picked is remembered. */
   const TABS = [
-    { id: 'controls', label: 'Controls', sections: ['Text', 'Fonts', 'Media', 'Colours', 'Debug'] },
+    { id: 'controls', label: 'Controls', sections: ['Text', 'Media', 'Colours', 'Debug'] },
     { id: 'playback', label: 'Playback', sections: ['Playback'] },
   ];
-  const ORDER = TABS.flatMap(t => t.sections);
+  const ORDER = [...TABS.flatMap(t => t.sections), 'Fonts'];
   let activeTab = 'controls';
   try { activeTab = localStorage.getItem('lw-inspector-tab') || activeTab; } catch (e) {}
 
@@ -712,6 +715,9 @@
     .lw-layer-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .lw-layer-hint { font-size: 10px; opacity: .45; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 45%; }
     .lw-type-label { margin: 2px 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .02em; color: rgba(255, 255, 255, .5); }
+    .lw-base-font { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+    .lw-base-font > .dialkit-folder-header { min-height: 30px; }
+    .lw-layers-label { margin-top: 10px; }
     .lw-layer-folder > .dialkit-folder-header { display: none !important; }
     .lw-layer-folder { border-bottom: 0; margin-bottom: 0; }
     .lw-text-outline { outline: 1.5px solid #4c8dff !important; outline-offset: 3px; }`;
@@ -799,12 +805,25 @@
         b.addEventListener('mouseleave', () => outline(it, false));
         box.appendChild(b);
       }
-      const label = document.createElement('div');
-      label.className = 'lw-type-label';
-      label.textContent = 'Type';
-      const first = inner.querySelector(':scope > .dialkit-folder');
+      const mk = (cls, text) => { const d = document.createElement('div'); d.className = `lw-type-label ${cls}`; d.textContent = text; return d; };
+      const first = folders.get(items[0].key) || inner.querySelector(':scope > .dialkit-folder');
+      // Order: Base fonts · Layers (box) · Type (selected layer's controls)
+      inner.insertBefore(mk('lw-base-label', 'Base fonts'), first);
+      inner.insertBefore(mk('lw-layers-label', 'Layers'), first);
       inner.insertBefore(box, first);
-      inner.insertBefore(label, first);
+      inner.insertBefore(mk('lw-type-only', 'Type'), first);
+    }
+
+    // Base fonts (the Fonts panel's Sans / Serif / Accent) live at the top of
+    // Text: each layer whose Font is "Theme" uses them
+    const fontSec = [...dialRoot.element.querySelectorAll('.dialkit-folder-section')].find(x => sectionTitle(x) === 'Fonts');
+    const fontInner = fontSec && fontSec.querySelector(':scope > .dialkit-folder-content > .dialkit-folder-inner');
+    const layersLabel = inner.querySelector(':scope > .lw-layers-label');
+    if (fontInner && layersLabel) {
+      for (const f of [...fontInner.querySelectorAll(':scope > .dialkit-folder')]) {
+        f.classList.add('lw-base-font');
+        inner.insertBefore(f, layersLabel);
+      }
     }
     // Keep each layer's current words as its hint
     for (const b of box.children) {
