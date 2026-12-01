@@ -259,7 +259,11 @@
   const SERIF = ['Libre Caslon Text', 'Cormorant Garamond', 'Playfair Display', 'EB Garamond', 'DM Serif Display'];
   const ACCENT = ['Fraunces', 'Instrument Serif', 'Newsreader', 'Italiana', 'Cormorant'];
 
-  const kit = DialKit.createDialKit('Lumen & Wick', {
+  /* Panels are grouped by category. The inspector shows them in two tabs
+     (see "Inspector tabs" below): Playback, and everything else. */
+
+  // Playback tab
+  const playKit = DialKit.createDialKit('Playback', {
     playback: {
       replay: { type: 'action', label: 'Replay intro' },
       skip: { type: 'action', label: 'Skip intro' },
@@ -278,36 +282,8 @@
       trail: [P.trail, 0.02, 1, 0.01],
       blur: [P.blur, 0, 24, 0.5],
     },
-    themeFonts: {
-      _collapsed: true,
-      sans: { type: 'select', options: SANS, default: 'Inter' },
-      sansCustom: { type: 'text', default: '', placeholder: 'Any Google Font, e.g. Sora' },
-      sansUpload: { type: 'action', label: 'Upload font file…' },
-      serif: { type: 'select', options: SERIF, default: 'Libre Caslon Text' },
-      serifCustom: { type: 'text', default: '', placeholder: 'Any Google Font, e.g. Lora' },
-      serifUpload: { type: 'action', label: 'Upload font file…' },
-      accent: { type: 'select', options: ACCENT, default: 'Fraunces' },
-      accentCustom: { type: 'text', default: '', placeholder: 'Any Google Font, e.g. Gloock' },
-      accentUpload: { type: 'action', label: 'Upload font file…' },
-    },
-    photoCard: {
-      _collapsed: true,
-      cutEvery: [P.cutEvery, 0.5, 6, 0.02],
-      pushIn: [P.pushIn, 0, 0.25, 0.005],
-    },
-    palette: {
-      _collapsed: true,
-      amber: { type: 'color', default: '#e3a04a' },
-      cream: { type: 'color', default: '#f3e7d5' },
-      stage: { type: 'color', default: '#181616' },
-      card: { type: 'color', default: '#221d18' },
-    },
-    debug: {
-      _collapsed: true,
-      showSlots: false,
-    },
   }, {
-    id: 'lumen-wick-v2',
+    id: 'lw-playback',
     persist: true,
     onAction: path => {
       const a = String(path).split('.').pop();
@@ -316,48 +292,70 @@
       else if (a === 'hero') jump(0);
       else if (a === 'peek') jump(peekAt());
       else if (a === 'grid') jump(STEP2);
-      else if (a.endsWith('Upload')) {
-        const role = a.slice(0, -6);
-        pickFontFile().then(name => { if (name) kit.setValue(`themeFonts.${role}Custom`, name); });
-      }
     },
   });
-
-  let fontTimer = 0;
-  kit.subscribe(v => {
-    const lo = v.loader, sc = v.scrollFeel, ty = v.themeFonts, pc = v.photoCard, pal = v.palette;
-
-
+  playKit.subscribe(v => {
+    const lo = v.loader, sc = v.scrollFeel;
     const tileChanged = P.tileScale !== lo.tileScale;
     P.tileScale = lo.tileScale;
     P.glow = lo.glow;
     P.shade = lo.shade;
-
     P.lerp = sc.lerp;
     if (E.lenis) E.lenis.options.lerp = sc.lerp;
     P.tilt = sc.tilt;
     P.trail = sc.trail;
     P.blur = sc.blur;
+    if (tileChanged) measure();
+  });
 
+  // Controls tab: Fonts
+  const fontKit = DialKit.createDialKit('Fonts', {
+    sans: {
+      font: { type: 'select', options: SANS, default: 'Inter' },
+      custom: { type: 'text', default: '', placeholder: 'Any Google Font, e.g. Sora' },
+      upload: { type: 'action', label: 'Upload font file…' },
+    },
+    serif: {
+      font: { type: 'select', options: SERIF, default: 'Libre Caslon Text' },
+      custom: { type: 'text', default: '', placeholder: 'Any Google Font, e.g. Lora' },
+      upload: { type: 'action', label: 'Upload font file…' },
+    },
+    accent: {
+      font: { type: 'select', options: ACCENT, default: 'Fraunces' },
+      custom: { type: 'text', default: '', placeholder: 'Any Google Font, e.g. Gloock' },
+      upload: { type: 'action', label: 'Upload font file…' },
+    },
+  }, {
+    id: 'lw-fonts',
+    persist: true,
+    onAction: path => {
+      const [role, a] = String(path).split('.');
+      if (a === 'upload') pickFontFile().then(name => { if (name) fontKit.setValue(`${role}.custom`, name); });
+    },
+  });
+  let fontTimer = 0;
+  fontKit.subscribe(v => {
     // Debounced so typing a custom name doesn't request every partial word
     clearTimeout(fontTimer);
     fontTimer = setTimeout(() => {
-      setFont('sans', ty.sansCustom || ty.sans);
-      setFont('serif', ty.serifCustom || ty.serif);
-      setFont('accent', ty.accentCustom || ty.accent);
+      for (const role of ['sans', 'serif', 'accent']) setFont(role, v[role].custom || v[role].font);
     }, 500);
-
-    P.cutEvery = pc.cutEvery;
-    P.pushIn = pc.pushIn;
-
-    root.style.setProperty('--amber', pal.amber);
-    root.style.setProperty('--cream', pal.cream);
-    root.style.setProperty('--stage', pal.stage);
-    root.style.setProperty('--card', pal.card);
-
-    body.classList.toggle('show-slots', !!v.debug.showSlots);
-    if (tileChanged) measure();
   });
+
+  // Controls tab: Colours
+  const colourKit = DialKit.createDialKit('Colours', {
+    amber: { type: 'color', default: '#e3a04a' },
+    cream: { type: 'color', default: '#f3e7d5' },
+    stage: { type: 'color', default: '#181616' },
+    card: { type: 'color', default: '#221d18' },
+  }, { id: 'lw-colours', persist: true });
+  colourKit.subscribe(v => {
+    for (const k of ['amber', 'cream', 'stage', 'card']) root.style.setProperty(`--${k}`, v[k]);
+  });
+
+  // Controls tab: Debug
+  const debugKit = DialKit.createDialKit('Debug', { showSlots: false }, { id: 'lw-debug', persist: true });
+  debugKit.subscribe(v => body.classList.toggle('show-slots', !!v.showSlots));
 
   /* ───────── Text panel: every text layer, Figma-style ─────────
      Each layer gets its words plus font, weight, size, line height, letter
@@ -560,6 +558,8 @@
       poster: orig(POSTER),
     },
     photoCard: {
+      cutEvery: [P.cutEvery, 0.5, 6, 0.02],
+      pushIn: [P.pushIn, 0, 0.25, 0.005],
       photoCard1: orig(SHEET, 'Original (sheet cell)'),
       photoCard2: orig(SHEET, 'Original (sheet cell)'),
       photoCard3: orig(PLATE),
@@ -579,6 +579,8 @@
   });
 
   mediaKit.subscribe(v => {
+    P.cutEvery = v.photoCard.cutEvery;
+    P.pushIn = v.photoCard.pushIn;
     const pv = v.heroVideo.poster;
     if (pv && pv !== POSTER) root.style.setProperty('--poster', `url("${pv}")`);
     else root.style.removeProperty('--poster');
@@ -645,4 +647,80 @@
   videoStore('get').then(blob => {
     if (blob) { videoURL = URL.createObjectURL(blob); setVideo(videoURL, false); }
   }).catch(() => {});
+
+  /* ───────── Inspector tabs ─────────
+     Two tabs under the inspector header. Controls: the category sections
+     (Text, Fonts, Media, Colours, Debug). Playback: playback, loader and
+     scroll feel. The last tab you picked is remembered. */
+  const TABS = [
+    { id: 'controls', label: 'Controls', sections: ['Text', 'Fonts', 'Media', 'Colours', 'Debug'] },
+    { id: 'playback', label: 'Playback', sections: ['Playback'] },
+  ];
+  const ORDER = TABS.flatMap(t => t.sections);
+  let activeTab = 'controls';
+  try { activeTab = localStorage.getItem('lw-inspector-tab') || activeTab; } catch (e) {}
+
+  const tabCss = document.createElement('style');
+  tabCss.textContent = `
+    .lw-tabs { display: flex; gap: 2px; padding: 3px; margin: 2px 0 8px; border-radius: 9px;
+      background: rgba(255, 255, 255, .06); }
+    .lw-tab { flex: 1; padding: 6px 8px; border: 0; border-radius: 7px; cursor: pointer;
+      background: transparent; color: rgba(255, 255, 255, .55); font: inherit; font-size: 12px; font-weight: 500;
+      transition: background .15s, color .15s; }
+    .lw-tab:hover { color: rgba(255, 255, 255, .85); }
+    .lw-tab[aria-selected="true"] { background: rgba(255, 255, 255, .14); color: #fff; }
+    .lw-tab:focus-visible { outline: 2px solid rgba(255, 255, 255, .5); outline-offset: 1px; }`;
+  document.head.appendChild(tabCss);
+
+  const sectionTitle = sec => {
+    const t = sec.querySelector(':scope > .dialkit-folder-header .dialkit-folder-title');
+    return t ? t.textContent.trim() : '';
+  };
+
+  function applyTabs() {
+    const inner = dialRoot.element.querySelector('.dialkit-folder-root > .dialkit-folder-content > .dialkit-folder-inner');
+    if (!inner) return;
+    let bar = inner.parentElement.querySelector(':scope > .lw-tabs');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.className = 'lw-tabs';
+      bar.setAttribute('role', 'tablist');
+      for (const t of TABS) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'lw-tab';
+        b.setAttribute('role', 'tab');
+        b.dataset.tab = t.id;
+        b.textContent = t.label;
+        b.addEventListener('click', () => {
+          activeTab = t.id;
+          try { localStorage.setItem('lw-inspector-tab', activeTab); } catch (e) {}
+          applyTabs();
+          // A tab with a single section opens it, so its controls show at once
+          if (t.sections.length === 1) {
+            const sec = [...inner.querySelectorAll(':scope > .dialkit-folder-section')]
+              .find(x => sectionTitle(x) === t.sections[0]);
+            if (sec && sec.dataset.open === 'false') sec.querySelector(':scope > .dialkit-folder-header').click();
+          }
+        });
+        bar.appendChild(b);
+      }
+      inner.parentElement.insertBefore(bar, inner);
+    }
+    const tab = TABS.find(t => t.id === activeTab) || TABS[0];
+    bar.querySelectorAll('.lw-tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab.id)));
+
+    // Category order, then show only this tab's sections
+    const secs = [...inner.querySelectorAll(':scope > .dialkit-folder-section')];
+    const rank = sec => { const i = ORDER.indexOf(sectionTitle(sec)); return i < 0 ? ORDER.length : i; };
+    const sorted = [...secs].sort((a, b) => rank(a) - rank(b));
+    if (sorted.some((sec, i) => sec !== secs[i])) sorted.forEach(sec => inner.appendChild(sec));
+    for (const sec of secs) sec.style.display = tab.sections.includes(sectionTitle(sec)) ? '' : 'none';
+  }
+
+  // DialKit re-renders the panel as it opens and as panels register
+  let tabRaf = 0;
+  new MutationObserver(() => { cancelAnimationFrame(tabRaf); tabRaf = requestAnimationFrame(applyTabs); })
+    .observe(dialRoot.element, { childList: true, subtree: true });
+  applyTabs();
 })();

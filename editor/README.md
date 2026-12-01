@@ -3,9 +3,8 @@
 `dialkit-controls.js`: a live design editor built on this repo's DialKit.
 
 - **Timeline** (bottom): intro and scroll motion, one row per layer. Drag a bar to retime it.
-- **Lumen & Wick panel**: playback, loader, scroll feel, theme fonts, palette.
-- **Text panel**: every text with font, weight, size, spacing, case, colour.
-- **Media panel**: upload images, video and fonts.
+- **Inspector, Controls tab**: Text (every text: font, weight, size, spacing, case, colour), Fonts, Media (images, video, photo card), Colours, Debug.
+- **Inspector, Playback tab**: replay / skip / jump, loader, scroll feel.
 
 ## Setup
 
