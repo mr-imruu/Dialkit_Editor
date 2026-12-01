@@ -964,6 +964,9 @@
       .dialkit-timeline-dock .dialkit-timeline-section > .dialkit-timeline-header { display: none !important; }
       .lw-tl-tabs > .dialkit-timeline-actions { margin-left: auto; }
       .dialkit-timeline-dock .dialkit-timeline-section { border-top: 0 !important; padding-top: 0 !important; }
+      /* Timeline still scrolls (wheel / trackpad) but without visible scrollbars */
+      .dialkit-timeline-dock, .dialkit-timeline-dock * { scrollbar-width: none; }
+      .dialkit-timeline-dock::-webkit-scrollbar, .dialkit-timeline-dock *::-webkit-scrollbar { display: none; width: 0; height: 0; }
       .lw-tl-tabs > .dialkit-timeline-actions[data-lw-hidden] { display: none; }
       .lw-tl-tab { padding: 5px 14px; border: 0; border-radius: 7px; background: transparent; cursor: pointer;
         color: rgba(255,255,255,.55); font: inherit; font-size: 12px; font-weight: 500; }
