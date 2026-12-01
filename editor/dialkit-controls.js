@@ -142,7 +142,7 @@
     const css = document.createElement('style');
     css.textContent = `
       .lw-tl-toggle {
-        position: fixed; left: 12px; bottom: 12px; z-index: 9999;
+        position: fixed; left: 4px; bottom: 4px; z-index: 9999;
         width: 42px; height: 42px; border-radius: 50%;
         display: grid; place-items: center; padding: 0; cursor: pointer;
         background: rgb(33, 33, 33); color: rgba(255, 255, 255, .7);
@@ -186,10 +186,16 @@
      stops 12px short of the panel, so the timeline narrows instead of hiding
      under it. Collapsed (just the round button) → full width again. */
   if (dock) {
-    const GAP = 12;
+    const GAP = 4;   // editor spacing: screen edges and gaps between inspector, timeline and page
     const stage = document.getElementById('stage');
     const canvasCss = document.createElement('style');
-    canvasCss.textContent = `html.lw-canvas, html.lw-canvas body { background: #0e0e0e; }`;
+    canvasCss.textContent = `
+      html.lw-canvas, html.lw-canvas body { background: #0e0e0e; }
+      /* Same ${GAP}px spacing for the inspector and the timeline */
+      .dialkit-root { --dial-panel-inset: ${GAP}px; }
+      /* The open inspector always runs the full height, however little it shows */
+      .dialkit-panel-inner:not([data-collapsed="true"]) { min-height: calc(100vh - ${2 * GAP}px); }
+      .dialkit-timeline { left: ${GAP}px; bottom: ${GAP}px; }`;
     document.head.appendChild(canvasCss);
 
     let lastRight = -1, lastBtn = '', lastCanvas = '';
@@ -214,7 +220,7 @@
       if (tlBtn) {
         let bottom, left;
         if (d) {
-          bottom = Math.round(Hh - d.top + 8);
+          bottom = Math.round(Hh - d.top + GAP);
           left = Math.round(d.left);
         } else {
           const pg = stage.getBoundingClientRect();
