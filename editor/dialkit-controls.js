@@ -210,11 +210,20 @@
 
       const d = dockOpen ? dock.element.getBoundingClientRect() : null;
 
-      // Toggle sits on the dock's top-left edge and follows it as it resizes;
-      // with the dock hidden it rests where that edge would be.
+      // Toggle sits on the dock's top-left edge and follows it as it resizes.
+      // With the dock hidden it floats over the website's bottom-left corner,
+      // like the inspector's button floats over the top-right (this follows
+      // the page when the open inspector has scaled it down).
       if (tlBtn) {
-        const bottom = d ? Math.round(Hh - d.top + 8) : GAP;
-        const left = d ? Math.round(d.left) : GAP;
+        let bottom, left;
+        if (d) {
+          bottom = Math.round(Hh - d.top + 8);
+          left = Math.round(d.left);
+        } else {
+          const pg = stage.getBoundingClientRect();
+          bottom = Math.round(Hh - pg.bottom + GAP);
+          left = Math.round(pg.left + GAP);
+        }
         const pos = `${left}px ${bottom}px`;
         if (pos !== lastBtn) { tlBtn.style.left = `${left}px`; tlBtn.style.bottom = `${bottom}px`; lastBtn = pos; }
       }
