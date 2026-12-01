@@ -37,6 +37,25 @@ DialKit is a visual-editing tool, so load it only on your own machine. After `ma
 | `?dial=1` | loads anywhere (if the files are deployed) |
 | `?dial=0` | off, to preview what visitors see |
 
-Keep this folder out of the site's pushes and deploys: add `dialkit_editor/` to the site's `.gitignore` (and `.vercelignore` on Vercel).
+### Ignore rules
+
+Keep this folder out of the site's pushes and deploys. In the site's root:
+
+`.gitignore`
+
+```gitignore
+# DialKit is a local visual-editing tool; it never ships with the site
+dialkit_editor/
+```
+
+`.vercelignore` (Vercel CLI deploys)
+
+```gitignore
+dialkit_editor/
+node_modules/
+.claude/
+```
+
+On hosts where you drag the folder in (e.g. Netlify Drop), leave `dialkit_editor/` out of what you upload.
 
 The page's `main.js` must expose `window.LumenWick` (the hooks the editor drives) and size its layout from `#stage` and the `--vw1` / `--vh1` CSS variables, so the page can reflow beside the open editor.
