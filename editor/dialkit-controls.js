@@ -694,7 +694,24 @@
     .dialkit-root .lw-sec-actions button[hidden] { display: none; }
     .dialkit-root .lw-sec-actions button svg { width: 15px; height: 15px; margin: 0; flex: none; }
     .dialkit-root .lw-sec-actions button > span { display: none; }
-    .dialkit-versions-actions:empty { display: none; }`;
+    .dialkit-versions-actions:empty { display: none; }
+
+    /* Text section: layers box + the selected layer's type controls */
+    .lw-layers { margin: 4px 0 10px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 8px;
+      max-height: 216px; overflow-y: auto; overscroll-behavior: contain; padding: 3px;
+      scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .2) transparent; }
+    .lw-layer { display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 8px;
+      border: 0; border-radius: 6px; background: transparent; color: rgba(255, 255, 255, .7);
+      font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+    .lw-layer:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+    .lw-layer[aria-selected="true"] { background: rgba(255, 255, 255, .14); color: #fff; }
+    .lw-layer-icon { width: 14px; flex: none; font: 600 11px/1 Georgia, serif; opacity: .6; text-align: center; }
+    .lw-layer-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lw-layer-hint { font-size: 10px; opacity: .45; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 45%; }
+    .lw-type-label { margin: 2px 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .02em; color: rgba(255, 255, 255, .5); }
+    .lw-layer-folder > .dialkit-folder-header { display: none !important; }
+    .lw-layer-folder { border-bottom: 0; margin-bottom: 0; }
+    .lw-text-outline { outline: 1.5px solid #4c8dff !important; outline-offset: 3px; }`;
   document.head.appendChild(tabCss);
 
   const sectionTitle = sec => {
@@ -728,8 +745,82 @@
     }
   }
 
+  /* Text section, Figma style: a scrollable box listing every text layer;
+     the selected layer's type controls show below it. */
+  let selectedLayer = items[0] && items[0].key;
+  try { selectedLayer = localStorage.getItem('lw-text-layer') || selectedLayer; } catch (e) {}
+  const norm = t => String(t).toLowerCase().replace(/\s+/g, ' ').trim();
+  const outline = (it, on) => it && it.nodes.forEach(n => n.classList.toggle('lw-text-outline', on));
+
+  function textLayers() {
+    const sec = [...dialRoot.element.querySelectorAll('.dialkit-folder-section')].find(x => sectionTitle(x) === 'Text');
+    if (!sec) return;
+    const inner = sec.querySelector(':scope > .dialkit-folder-content > .dialkit-folder-inner');
+    if (!inner) return;
+    // Layer folders, matched to the text items by label
+    const folders = new Map();
+    for (const f of inner.querySelectorAll(':scope > .dialkit-folder')) {
+      const t = f.querySelector(':scope > .dialkit-folder-header .dialkit-folder-title');
+      // DialKit titles folders from their key: heroTitle → "Hero Title"
+      const keyTitle = k => k.replace(/([A-Z])/g, ' $1');
+      const it = t && items.find(i => norm(keyTitle(i.key)) === norm(t.textContent) || norm(i.label) === norm(t.textContent));
+      if (it) folders.set(it.key, f);
+    }
+    if (!folders.size) return;
+    if (!folders.has(selectedLayer)) selectedLayer = items[0].key;
+
+    let box = inner.querySelector(':scope > .lw-layers');
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'lw-layers';
+      box.setAttribute('role', 'listbox');
+      box.setAttribute('aria-label', 'Text layers');
+      for (const it of items) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'lw-layer';
+        b.setAttribute('role', 'option');
+        b.dataset.key = it.key;
+        const hint = (it.def.text || '').replace(/\s*\|\s*/g, ' ');
+        b.innerHTML = '<span class="lw-layer-icon">T</span><span class="lw-layer-name"></span><span class="lw-layer-hint"></span>';
+        b.querySelector('.lw-layer-name').textContent = it.label;
+        b.querySelector('.lw-layer-hint').textContent = hint;
+        b.title = hint;
+        b.addEventListener('click', () => {
+          selectedLayer = it.key;
+          try { localStorage.setItem('lw-text-layer', it.key); } catch (e) {}
+          textLayers();
+        });
+        // Hovering a layer outlines that text on the page
+        b.addEventListener('mouseenter', () => outline(it, true));
+        b.addEventListener('mouseleave', () => outline(it, false));
+        box.appendChild(b);
+      }
+      const label = document.createElement('div');
+      label.className = 'lw-type-label';
+      label.textContent = 'Type';
+      const first = inner.querySelector(':scope > .dialkit-folder');
+      inner.insertBefore(box, first);
+      inner.insertBefore(label, first);
+    }
+    // Keep each layer's current words as its hint
+    for (const b of box.children) {
+      const v = TV && TV[b.dataset.key];
+      if (v) { const h = String(v.text || '').replace(/\s*\|\s*/g, ' '); const el = b.querySelector('.lw-layer-hint'); if (el.textContent !== h) { el.textContent = h; b.title = h; } }
+      b.setAttribute('aria-selected', String(b.dataset.key === selectedLayer));
+    }
+    // Only the selected layer's controls show, always open, without its header
+    for (const [key, f] of folders) {
+      const on = key === selectedLayer;
+      f.style.display = on ? '' : 'none';
+      f.classList.toggle('lw-layer-folder', on);
+      if (on && f.dataset.open === 'false') f.querySelector(':scope > .dialkit-folder-header').click();
+    }
+  }
+
   function applyTabs() {
     compactSections();
+    textLayers();
     const inner = dialRoot.element.querySelector('.dialkit-folder-root > .dialkit-folder-content > .dialkit-folder-inner');
     if (!inner) return;
     // The tabs live inside the root header, which DialKit keeps pinned at the
