@@ -958,6 +958,12 @@
       .lw-tl-pill { display: flex; align-items: center; gap: 2px; padding: 3px; width: max-content;
         border-radius: 9px; background: rgba(255,255,255,.06); }
       .dialkit-timeline-dock .dialkit-timeline-header { top: var(--lw-tl-tabs-h, 0px) !important; }
+      /* Time ruler pins just under the map */
+      .dialkit-timeline-dock .dialkit-timeline-ruler-row { top: calc(var(--lw-tl-tabs-h, 0px) + var(--lw-tl-map-h, 0px)) !important;
+        z-index: 7; background: var(--dial-glass-bg, rgb(33,33,33)); }
+      /* Playhead pins with the ruler; its time flag sits on the ruler, not over the map */
+      .dialkit-timeline-dock .dialkit-timeline-playhead-anchor { top: calc(var(--lw-tl-tabs-h, 0px) + var(--lw-tl-map-h, 0px)) !important; }
+      .dialkit-timeline-dock .dialkit-timeline-playhead-flag { margin-top: 9px; }
       /* The tabs name the timeline, so its own title is hidden (its slot keeps the buttons right) */
       .dialkit-timeline-dock .dialkit-timeline-title { visibility: hidden; }
       /* Each timeline's buttons sit in the tab strip; its own header row is gone */
@@ -974,15 +980,15 @@
       .lw-tl-tab[aria-selected="true"] { background: rgba(255,255,255,.14); color: #fff; }
       /* Pinned under the tabs while the timeline scrolls */
       .lw-minimap { position: sticky; top: var(--lw-tl-tabs-h, 0px); z-index: 8; display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; margin: 0 -12px; padding: 2px 12px 6px;
+        grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; margin: 0 -12px; padding: 0 12px 4px;
         background: var(--dial-glass-bg, rgb(33,33,33)); }
-      .lw-stop { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 3px; border: 0; border-radius: 7px;
+      .lw-stop { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 2px; border: 0; border-radius: 6px;
         background: rgba(255,255,255,.04); transition: background .15s;
         cursor: pointer; color: rgba(255,255,255,.55); font: inherit; font-size: 11px; text-align: left; }
       .lw-stop:hover { color: #fff; }
       /* Thumbnail keeps the page's real shape (no stretching) */
-      .lw-thumb { display: block; flex: none; position: relative; height: 30px; aspect-ratio: var(--lw-page-ar, 1.6);
-        border-radius: 4px; overflow: hidden; background: #1b1918;
+      .lw-thumb { display: block; flex: none; position: relative; height: 22px; aspect-ratio: var(--lw-page-ar, 1.6);
+        border-radius: 3px; overflow: hidden; background: #1b1918;
         outline: 1px solid rgba(255,255,255,.08); outline-offset: -1px; transition: outline-color .15s; }
       .lw-stop[aria-current="true"] { color: #fff; }
       .lw-stop[aria-current="true"] { background: rgba(76,141,255,.14); }
@@ -996,7 +1002,7 @@
       .lw-stop:hover { background: rgba(255,255,255,.08); }
       .lw-live { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
       .lw-thumb.has-live > :not(.lw-live) { display: none; }
-      .lw-tag { display: flex; flex-direction: column; gap: 1px; min-width: 0; text-align: left; line-height: 1.3; }
+      .lw-tag { display: flex; align-items: baseline; gap: 6px; min-width: 0; text-align: left; line-height: 1.2; white-space: nowrap; }
       .lw-tag b { font-weight: 500; font-size: 11px; color: #fff; }
       .lw-tag em { font-style: normal; font-size: 10px; color: rgba(255,255,255,.5); }
       .lw-progress { grid-column: 1 / -1; position: relative; height: 2px; border-radius: 1px; background: rgba(255,255,255,.1); }
@@ -1119,6 +1125,8 @@
           map.appendChild(prog);   // progress bar lives inside the pinned map
           const body = sec.querySelector(':scope > .dialkit-timeline-body');
           sec.insertBefore(map, body);
+          // The ruler pins below the map, whatever its height
+          new ResizeObserver(() => sec.style.setProperty('--lw-tl-map-h', `${map.offsetHeight}px`)).observe(map);
         }
       }
     }
