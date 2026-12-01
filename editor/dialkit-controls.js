@@ -695,6 +695,9 @@
     .dialkit-root .lw-sec-actions button svg { width: 15px; height: 15px; margin: 0; flex: none; }
     .dialkit-root .lw-sec-actions button > span { display: none; }
     .dialkit-versions-actions:empty { display: none; }
+    /* With no saved versions the strip is empty: drop its frame and divider */
+    .dialkit-folder-section .dialkit-versions:has(> .dialkit-versions-strip[hidden]) { display: none; }
+    .dialkit-folder-section.lw-first-sec { border-top: 0 !important; }
 
     /* Text section: layers box + the selected layer's type controls */
     .lw-layers { margin: 4px 0 10px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 8px;
@@ -865,7 +868,14 @@
     const rank = sec => { const i = ORDER.indexOf(sectionTitle(sec)); return i < 0 ? ORDER.length : i; };
     const sorted = [...secs].sort((a, b) => rank(a) - rank(b));
     if (sorted.some((sec, i) => sec !== secs[i])) sorted.forEach(sec => inner.appendChild(sec));
-    for (const sec of secs) sec.style.display = tab.sections.includes(sectionTitle(sec)) ? '' : 'none';
+    let firstShown = true;
+    for (const sec of secs) {
+      const shown = tab.sections.includes(sectionTitle(sec));
+      sec.style.display = shown ? '' : 'none';
+      // The first section in a tab sits under the header's own divider: no second line
+      sec.classList.toggle('lw-first-sec', shown && firstShown);
+      if (shown) firstShown = false;
+    }
   }
 
   // DialKit re-renders the panel as it opens and as panels register
