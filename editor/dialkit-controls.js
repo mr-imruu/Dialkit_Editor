@@ -192,7 +192,7 @@
     const stage = document.getElementById('stage');
     const canvasCss = document.createElement('style');
     canvasCss.textContent = `
-      html.lw-canvas, html.lw-canvas body { background: #0e0e0e; }
+      html.lw-canvas, html.lw-canvas body { background: rgb(33, 33, 33); }   /* same grey as the inspector and timeline */
       html.lw-canvas #stage { transition: transform .25s cubic-bezier(.2,.7,.2,1), border-radius .25s; border-radius: 12px; overflow: hidden; }
       /* Same ${GAP}px spacing for the inspector and the timeline */
       .dialkit-root { --dial-panel-inset: ${GAP}px; }
