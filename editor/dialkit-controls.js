@@ -965,11 +965,11 @@
         color: rgba(255,255,255,.55); font: inherit; font-size: 12px; font-weight: 500; }
       .lw-tl-tab:hover { color: rgba(255,255,255,.85); }
       .lw-tl-tab[aria-selected="true"] { background: rgba(255,255,255,.14); color: #fff; }
-      .lw-minimap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 2px 0 4px; }
-      .lw-stop { display: flex; flex-direction: column; gap: 5px; padding: 0; border: 0; background: none;
+      .lw-minimap { display: flex; gap: 8px; margin: 2px 0 4px; }
+      .lw-stop { display: flex; flex-direction: column; gap: 4px; width: 84px; padding: 0; border: 0; background: none;
         cursor: pointer; color: rgba(255,255,255,.55); font: inherit; font-size: 11px; text-align: left; }
       .lw-stop:hover { color: #fff; }
-      .lw-thumb { position: relative; height: 54px; border-radius: 7px; overflow: hidden; background: #1b1918;
+      .lw-thumb { position: relative; height: 46px; border-radius: 6px; overflow: hidden; background: #1b1918;
         outline: 1px solid rgba(255,255,255,.08); outline-offset: -1px; transition: outline-color .15s; }
       .lw-stop[aria-current="true"] { color: #fff; }
       .lw-stop[aria-current="true"] .lw-thumb { outline: 1.5px solid #4c8dff; }
@@ -980,7 +980,7 @@
       .lw-thumb .card { position: absolute; border-radius: 2px; background: var(--card, #221d18); }
       .lw-stop-meta { display: flex; justify-content: space-between; }
       .lw-stop-meta em { font-style: normal; opacity: .55; }
-      .lw-progress { position: relative; height: 2px; margin: 2px 0 6px; border-radius: 1px; background: rgba(255,255,255,.1); }
+      .lw-progress { position: relative; width: calc(3 * 84px + 2 * 8px); height: 2px; margin: 2px 0 6px; border-radius: 1px; background: rgba(255,255,255,.1); }
       .lw-progress i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 1px; background: #4c8dff; }`;
     document.head.appendChild(tlCss);
 
