@@ -187,30 +187,53 @@
      under it. Collapsed (just the round button) → full width again. */
   if (dock) {
     const GAP = 12;
-    let lastRight = -1, lastBtn = '';
+    const stage = document.getElementById('stage');
+    const canvasCss = document.createElement('style');
+    canvasCss.textContent = `
+      html.lw-canvas, html.lw-canvas body { background: #0e0e0e; }
+      html.lw-canvas #stage { border-radius: 10px; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 12px 40px rgba(0,0,0,.45); }
+      #stage { transform-origin: 0 0; transition: transform .3s cubic-bezier(.2,.7,.2,1), border-radius .3s; }`;
+    document.head.appendChild(canvasCss);
+
+    let lastRight = -1, lastBtn = '', lastCanvas = '';
     dock.element.style.transition = 'right .25s cubic-bezier(.2,.7,.2,1)';
     E.frameHook = () => {
+      const W = innerWidth, Hh = innerHeight;
       const panelEl = dialRoot.element.querySelector('.dialkit-panel');
-      let right = GAP;
-      if (panelEl && !dock.element.hidden) {
-        const p = panelEl.getBoundingClientRect();
-        const d = dock.element.getBoundingClientRect();
-        const overlaps = p.width > 0 && p.bottom > d.top && p.top < d.bottom && p.left > innerWidth / 2;
-        if (overlaps) right = Math.round(innerWidth - p.left + GAP);
-      }
+      const p = panelEl ? panelEl.getBoundingClientRect() : null;
+      const panelOpen = !!p && p.width > 100;          // collapsed = just the round button
+      const dockOpen = !dock.element.hidden;
+
+      // Timeline width: always ends at the inspector's left edge while it is open
+      const right = panelOpen ? Math.round(W - p.left + GAP) : GAP;
       if (right !== lastRight) { dock.element.style.right = `${right}px`; lastRight = right; }
+
+      const d = dockOpen ? dock.element.getBoundingClientRect() : null;
 
       // Toggle sits on the dock's top-left edge and follows it as it resizes;
       // with the dock hidden it rests where that edge would be.
       if (tlBtn) {
-        let bottom = GAP, left = GAP;
-        if (!dock.element.hidden) {
-          const d = dock.element.getBoundingClientRect();
-          bottom = Math.round(innerHeight - d.top + 8);
-          left = Math.round(d.left);
-        }
+        const bottom = d ? Math.round(Hh - d.top + 8) : GAP;
+        const left = d ? Math.round(d.left) : GAP;
         const pos = `${left}px ${bottom}px`;
         if (pos !== lastBtn) { tlBtn.style.left = `${left}px`; tlBtn.style.bottom = `${bottom}px`; lastBtn = pos; }
+      }
+
+      // Canvas: while the inspector is open, the page shrinks into the space
+      // left of it (and above the timeline, if shown), keeping its real
+      // layout, scaled and centred. Inspector closed → full-size page.
+      let canvas = 'none';
+      if (panelOpen) {
+        const fw = p.left - GAP - GAP;
+        const fh = (d ? d.top - GAP : Hh - GAP) - GAP;
+        const sc = Math.max(0.1, Math.min(fw / W, fh / Hh));
+        const x = GAP + (fw - W * sc) / 2, y = GAP + (fh - Hh * sc) / 2;
+        canvas = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${sc.toFixed(4)})`;
+      }
+      if (canvas !== lastCanvas) {
+        stage.style.transform = canvas === 'none' ? '' : canvas;
+        root.classList.toggle('lw-canvas', canvas !== 'none');
+        lastCanvas = canvas;
       }
     };
   }
