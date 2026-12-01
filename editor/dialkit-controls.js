@@ -1033,9 +1033,12 @@
           b.dataset.tab = t.id;
           b.textContent = t.label;
           b.addEventListener('click', () => {
+            const changed = tlTab !== t.id;
             tlTab = t.id;
             try { localStorage.setItem('lw-timeline-tab', tlTab); } catch (e) {}
             applyTimelineTabs();
+            // Going to Intro plays the intro from the top
+            if (t.id === 'intro' && changed) replay();
           });
           pill.appendChild(b);
         }
