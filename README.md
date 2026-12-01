@@ -63,9 +63,31 @@ Each timeline tab has a mini-map with live thumbnails of its key moments.
 2. Add the local-only loader and the ignore rules from [editor/README.md](editor/README.md).
 3. Write a small editor file for the page: its panels, timelines and `createDialStudio()` settings. The page shares its numbers and animations with the editor (see `window.LumenWick` in the editor README).
 
+## Workflow
+
+Edits in the editor stay in your browser. They only reach the site once you copy the parameters and hand them over to be written into the code.
+
+```mermaid
+flowchart LR
+    A["Open the site locally<br/>(localhost)"] --> B["Tune in DialKit<br/>timeline · text · colours · media"]
+    B --> C{"Happy with it?"}
+    C -- "not yet" --> B
+    C -- "yes" --> D["Click <b>Copy parameters</b><br/>on each changed section"]
+    D --> E["Paste it to Claude"]
+    E --> F["Claude writes the values<br/>into the site's code"]
+    F --> G["Check the page<br/>with <code>?dial=0</code>"]
+    G --> H["Push / deploy the site<br/>(DialKit stays local)"]
+```
+
+1. **Tune** on your local copy until it looks right. Use **Save version** to keep options to compare.
+2. **Copy parameters** (the clipboard icon beside each section title) for every section you changed: Text, Media, Colours, Playback, and the timeline's copy button for motion timing.
+3. **Paste** them to Claude: "apply these to the site".
+4. **Check** the page with `?dial=0`, which is exactly what visitors will see.
+5. **Push** the site. The values now live in the code, so they're on the live site too.
+
 ## Remember
 
-- **Edits live in your browser.** Changes are saved only in that browser (localStorage). To make them permanent, use **Copy parameters** and write the values into the site's code.
+- **Edits live in your browser.** Changes are saved only in that browser (localStorage). To make them permanent, follow the workflow above: copy parameters, hand them over, then push.
 - **It's for you, not visitors.** Load it only on your own machine and keep `dialkit_editor/` out of the site's pushes and deploys.
 
 ## Editor
