@@ -193,7 +193,7 @@
     const canvasCss = document.createElement('style');
     canvasCss.textContent = `
       html.lw-canvas, html.lw-canvas body { background: #0e0e0e; }
-      html.lw-canvas #stage { transition: transform .25s cubic-bezier(.2,.7,.2,1); }
+      html.lw-canvas #stage { transition: transform .25s cubic-bezier(.2,.7,.2,1), border-radius .25s; border-radius: 12px; overflow: hidden; }
       /* Same ${GAP}px spacing for the inspector and the timeline */
       .dialkit-root { --dial-panel-inset: ${GAP}px; }
       /* The open inspector always runs the full height, however little it shows */
