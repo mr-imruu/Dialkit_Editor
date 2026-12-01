@@ -3180,3 +3180,118 @@ span.dialkit-version-thumb-label {
   width: 14px;
   height: 14px;
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   DialKit Studio — an editor layout on top of the panel and timeline dock.
+   Everything here is scoped to html[data-dialkit-studio], which
+   createDialStudio() sets, so the default DialKit look is unchanged.
+   ══════════════════════════════════════════════════════════════════════════ */
+html[data-dialkit-studio] { --dks-gap: 4px; --dks-surface: rgb(33, 33, 33); --dks-backdrop: rgb(24, 24, 24); --dks-accent: #4c8dff; }
+html[data-dialkit-studio] .dialkit-root { --dial-panel-inset: var(--dks-gap); }
+html[data-dialkit-studio] .dialkit-root,
+html[data-dialkit-studio] .dialkit-root * { overscroll-behavior: contain; }
+
+/* Inspector: full height, flat, no dividers */
+html[data-dialkit-studio] .dialkit-panel-inner:not([data-collapsed="true"]) { min-height: calc(100vh - 2 * var(--dks-gap)); box-shadow: none !important; }
+html[data-dialkit-studio] .dialkit-root .dialkit-folder,
+html[data-dialkit-studio] .dialkit-root .dialkit-folder-section,
+html[data-dialkit-studio] .dialkit-root .dialkit-panel-header,
+html[data-dialkit-studio] .dialkit-root .dialkit-versions { border-top: 0 !important; border-bottom: 0 !important; }
+html[data-dialkit-studio] .dialkit-folder-root > .dialkit-panel-header .dialkit-panel-toolbar { display: none; }
+
+/* Inspector tabs (inside the pinned root header) */
+.dks-tabs { display: flex; gap: 2px; padding: 3px; margin: 2px 0 10px; border-radius: 9px; background: rgba(255, 255, 255, .06); }
+.dks-tab { flex: 1; padding: 6px 8px; border: 0; border-radius: 7px; cursor: pointer; background: transparent;
+  color: rgba(255, 255, 255, .55); font: inherit; font-size: 12px; font-weight: 500; transition: background .15s, color .15s; }
+.dks-tab:hover { color: rgba(255, 255, 255, .85); }
+.dks-tab[aria-selected="true"] { background: rgba(255, 255, 255, .14); color: #fff; }
+.dks-tab:focus-visible { outline: 2px solid rgba(255, 255, 255, .5); outline-offset: 1px; }
+
+/* Section actions as icons beside each section title */
+html[data-dialkit-studio] .dialkit-folder-section > .dialkit-folder-header .dialkit-panel-section-toolbar-clip { display: none !important; }
+html[data-dialkit-studio] .dialkit-folder-section > .dialkit-folder-header > .dialkit-folder-header-top { display: flex; align-items: center; gap: 6px; }
+html[data-dialkit-studio] .dialkit-folder-section > .dialkit-folder-header > .dialkit-folder-header-top > .dialkit-folder-title-row { flex: 1; min-width: 0; }
+.dks-sec-actions { display: flex; align-items: center; gap: 2px; }
+.dialkit-root .dks-sec-actions button { width: 26px; height: 26px; min-width: 0; padding: 0; margin: 0; flex: none;
+  display: flex; align-items: center; justify-content: center; overflow: hidden; gap: 0; border: 0; border-radius: 7px;
+  cursor: pointer; background: transparent; color: rgba(255, 255, 255, .55); font-size: 0; line-height: 0; transition: background .15s, color .15s; }
+.dialkit-root .dks-sec-actions button:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.dialkit-root .dks-sec-actions button[hidden] { display: none; }
+.dialkit-root .dks-sec-actions button svg { width: 15px; height: 15px; margin: 0; flex: none; }
+.dialkit-root .dks-sec-actions button > span { display: none; }
+html[data-dialkit-studio] .dialkit-versions-actions:empty { display: none; }
+html[data-dialkit-studio] .dialkit-folder-section .dialkit-versions:has(> .dialkit-versions-strip[hidden]) { display: none; }
+
+/* Layers list + the selected layer's controls */
+.dks-layers { margin: 4px 0 10px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 8px; max-height: 216px;
+  overflow-y: auto; overscroll-behavior: contain; padding: 3px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .2) transparent; }
+.dks-layer { display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 8px; border: 0; border-radius: 6px;
+  background: transparent; color: rgba(255, 255, 255, .7); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.dks-layer:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+.dks-layer[aria-selected="true"] { background: rgba(255, 255, 255, .14); color: #fff; }
+.dks-layer-icon { width: 14px; flex: none; font: 600 11px/1 Georgia, serif; opacity: .6; text-align: center; }
+.dks-layer-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dks-layer-hint { font-size: 10px; opacity: .45; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 45%; }
+.dks-label { margin: 2px 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .02em; color: rgba(255, 255, 255, .5); }
+.dks-label-layers { margin-top: 10px; }
+.dks-base-folder { margin-bottom: 0; padding-bottom: 0; }
+.dks-base-folder > .dialkit-folder-header { min-height: 30px; }
+.dks-layer-folder > .dialkit-folder-header { display: none !important; }
+.dks-layer-folder { margin-bottom: 0; }
+
+/* Page area beside the editor */
+html[data-dks-canvas], html[data-dks-canvas] body { background: var(--dks-backdrop); }
+html[data-dks-canvas] [data-dks-page] { border-radius: 12px; overflow: hidden; transition: transform .25s cubic-bezier(.2, .7, .2, 1), border-radius .25s; }
+
+/* Timeline toggle */
+.dks-tl-toggle { position: fixed; left: var(--dks-gap); bottom: var(--dks-gap); z-index: 9999; width: 42px; height: 42px; border-radius: 50%;
+  display: grid; place-items: center; padding: 0; cursor: pointer; background: var(--dks-surface); color: rgba(255, 255, 255, .7);
+  border: 1px solid rgba(255, 255, 255, .1); box-shadow: rgba(0, 0, 0, .25) 0 4px 16px;
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); transition: color .15s, border-color .15s, transform .15s; }
+.dks-tl-toggle:hover { color: #fff; }
+.dks-tl-toggle:active { transform: scale(.94); }
+.dks-tl-toggle[aria-pressed="true"] { color: #fff; border-color: rgba(255, 255, 255, .28); }
+.dks-tl-toggle svg { width: 16px; height: 16px; }
+.dks-tl-toggle:focus-visible { outline: 2px solid rgba(255, 255, 255, .6); outline-offset: 2px; }
+
+/* Timeline dock: tabs strip, buttons, pinned map and ruler, no scrollbars */
+html[data-dialkit-studio] .dialkit-timeline { left: var(--dks-gap); bottom: var(--dks-gap); transition: right .25s cubic-bezier(.2, .7, .2, 1); }
+.dks-tl-tabs { position: sticky; top: 0; z-index: 9; margin: 0 -12px; padding: 8px 12px 6px; display: flex; align-items: center;
+  justify-content: space-between; gap: 12px; background: var(--dial-glass-bg, var(--dks-surface));
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.dks-tl-pill { display: flex; align-items: center; gap: 2px; padding: 3px; width: max-content; border-radius: 9px; background: rgba(255, 255, 255, .06); }
+.dks-tl-tab { padding: 5px 14px; border: 0; border-radius: 7px; background: transparent; cursor: pointer;
+  color: rgba(255, 255, 255, .55); font: inherit; font-size: 12px; font-weight: 500; }
+.dks-tl-tab:hover { color: rgba(255, 255, 255, .85); }
+.dks-tl-tab[aria-selected="true"] { background: rgba(255, 255, 255, .14); color: #fff; }
+.dks-tl-tabs > .dialkit-timeline-actions { margin-left: auto; }
+.dks-tl-tabs > .dialkit-timeline-actions[data-dks-hidden] { display: none; }
+html[data-dialkit-studio] .dialkit-timeline-dock .dialkit-timeline-section { border-top: 0 !important; padding-top: 0 !important; }
+html[data-dialkit-studio] .dialkit-timeline-dock .dialkit-timeline-section > .dialkit-timeline-header { display: none !important; }
+html[data-dialkit-studio] .dialkit-timeline-dock .dialkit-timeline-ruler-row { top: calc(var(--dks-tabs-h, 0px) + var(--dks-map-h, 0px)) !important;
+  z-index: 7; background: var(--dial-glass-bg, var(--dks-surface)); }
+html[data-dialkit-studio] .dialkit-timeline-dock .dialkit-timeline-playhead-anchor { top: calc(var(--dks-tabs-h, 0px) + var(--dks-map-h, 0px)) !important; }
+html[data-dialkit-studio] .dialkit-timeline-dock .dialkit-timeline-playhead-flag { margin-top: 9px; }
+html[data-dialkit-studio] .dialkit-timeline-dock,
+html[data-dialkit-studio] .dialkit-timeline-dock * { scrollbar-width: none; }
+html[data-dialkit-studio] .dialkit-timeline-dock::-webkit-scrollbar,
+html[data-dialkit-studio] .dialkit-timeline-dock *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Mini-map: stops per timeline, pinned under the tabs */
+.dks-map { position: sticky; top: var(--dks-tabs-h, 0px); z-index: 8; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+  gap: 4px 8px; margin: 0 -12px; padding: 0 12px 4px; background: var(--dial-glass-bg, var(--dks-surface)); }
+.dks-stop { grid-row: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 2px; border: 0; border-radius: 6px;
+  background: rgba(255, 255, 255, .04); transition: background .15s; cursor: pointer; color: rgba(255, 255, 255, .55);
+  font: inherit; font-size: 11px; text-align: left; }
+.dks-stop:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.dks-stop[aria-current="true"] { color: #fff; background: rgba(76, 141, 255, .14); }
+.dks-thumb { display: block; flex: none; position: relative; height: 22px; aspect-ratio: var(--dks-page-ar, 1.6); border-radius: 3px;
+  overflow: hidden; background: #1b1918; outline: 1px solid rgba(255, 255, 255, .08); outline-offset: -1px; transition: outline-color .15s; }
+.dks-stop[aria-current="true"] .dks-thumb { outline: 1.5px solid var(--dks-accent); }
+.dks-live { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+.dks-thumb.dks-has-live > :not(.dks-live) { display: none; }
+.dks-tag { display: flex; align-items: baseline; gap: 6px; min-width: 0; text-align: left; line-height: 1.2; white-space: nowrap; }
+.dks-tag b { font-weight: 500; font-size: 11px; color: #fff; }
+.dks-tag em { font-style: normal; font-size: 10px; color: rgba(255, 255, 255, .5); }
+.dks-progress { grid-column: 1 / -1; grid-row: 2; position: relative; height: 2px; border-radius: 1px; background: rgba(255, 255, 255, .1); }
+.dks-progress i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 1px; background: var(--dks-accent); }
