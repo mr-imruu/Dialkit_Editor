@@ -128,8 +128,55 @@
   };
 
   // Timeline dock: full width along the bottom. Panel: top-right, clear of it.
-  const dock = reduce ? null : DialKit.createDialTimelineRoot({ theme: 'dark', defaultVisible: true, defaultOpen: true });
+  let onDockVisibility = () => {};
+  const dock = reduce ? null : DialKit.createDialTimelineRoot({
+    theme: 'dark', defaultVisible: false, defaultOpen: true,
+    onVisibilityChange: v => onDockVisibility(v),   // also fires for DialKit's own "Toggle timeline"
+  });
   if (dock) dock.element.setAttribute('data-lenis-prevent', '');
+
+  /* Timeline toggle: a round button bottom-left, styled like the inspector's
+     button top-right. Starts hidden, like the inspector; click to open. */
+  if (dock) {
+    const css = document.createElement('style');
+    css.textContent = `
+      .lw-tl-toggle {
+        position: fixed; left: 16px; bottom: 16px; z-index: 9999;
+        width: 42px; height: 42px; border-radius: 50%;
+        display: grid; place-items: center; padding: 0; cursor: pointer;
+        background: rgb(33, 33, 33); color: rgba(255, 255, 255, .7);
+        border: 1px solid rgba(255, 255, 255, .1);
+        box-shadow: rgba(0, 0, 0, .25) 0 4px 16px;
+        -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+        transition: color .15s, border-color .15s, transform .15s;
+      }
+      .lw-tl-toggle:hover { color: #fff; }
+      .lw-tl-toggle:active { transform: scale(.94); }
+      .lw-tl-toggle[aria-pressed="true"] { color: #fff; border-color: rgba(255, 255, 255, .28); }
+      .lw-tl-toggle svg { width: 16px; height: 16px; }
+      .lw-tl-toggle:focus-visible { outline: 2px solid rgba(255, 255, 255, .6); outline-offset: 2px; }`;
+    document.head.appendChild(css);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'lw-tl-toggle';
+    btn.setAttribute('data-lenis-prevent', '');
+    btn.innerHTML = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4h7M5 8h9M2 12h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+    document.body.appendChild(btn);
+
+    let shown = false;
+    const reflect = v => {
+      shown = v;
+      btn.setAttribute('aria-pressed', String(v));
+      btn.setAttribute('aria-label', v ? 'Hide timeline' : 'Show timeline');
+      btn.title = v ? 'Hide timeline' : 'Show timeline';
+    };
+    onDockVisibility = reflect;
+    // The open dock starts to the right of the button so it never covers it
+    dock.element.style.left = `${16 + 42 + 12}px`;
+    btn.addEventListener('click', () => { const next = !shown; dock.setVisible(next); reflect(next); });
+    reflect(false);
+  }
 
   const dialRoot = DialKit.createDialRoot({ position: 'top-right', theme: 'dark', defaultOpen: false });
   dialRoot.element.setAttribute('data-lenis-prevent', '');
@@ -166,7 +213,6 @@
       hero: { type: 'action', label: 'Go to hero' },
       peek: { type: 'action', label: 'Go to peek' },
       grid: { type: 'action', label: 'Go to grid' },
-      timeline: true,
     },
     loader: {
       tileScale: [P.tileScale, 0.5, 1.8, 0.01],
@@ -226,9 +272,8 @@
 
   let fontTimer = 0;
   kit.subscribe(v => {
-    const pb = v.playback, lo = v.loader, sc = v.scrollFeel, ty = v.themeFonts, pc = v.photoCard, pal = v.palette;
+    const lo = v.loader, sc = v.scrollFeel, ty = v.themeFonts, pc = v.photoCard, pal = v.palette;
 
-    if (dock) dock.setVisible(!!pb.timeline);
 
     const tileChanged = P.tileScale !== lo.tileScale;
     P.tileScale = lo.tileScale;
