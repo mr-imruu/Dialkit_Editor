@@ -1130,7 +1130,20 @@
     // Live state: which page state is current, and how far through the scroll
     let lastMini = '';
     dockTick = () => {
-      if (dock.element.hidden || tlTab !== 'scroll') return;
+      if (dock.element.hidden) return;
+      // Once the intro has finished, scrolling down moves the timeline to Scroll
+      if (tlTab === 'intro') {
+        const it = DialKit.TimelineStore.getTransport('lw-intro-v2');
+        const done = !it || (!it.playing && it.time >= it.duration - 0.01);
+        const y = (E.lenis ? E.lenis.scroll : scrollY) / (E.H || innerHeight);
+        if (done && y > 0.02) {
+          tlTab = 'scroll';
+          try { localStorage.setItem('lw-timeline-tab', tlTab); } catch (e) {}
+          applyTimelineTabs();
+        }
+        return;
+      }
+      if (tlTab !== 'scroll') return;
       const map = dock.element.querySelector('.lw-minimap');
       if (!map) return;
       const H = E.H || innerHeight;
