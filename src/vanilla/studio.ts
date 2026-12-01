@@ -18,6 +18,7 @@ import { createDialRoot } from './DialRoot';
 import type { DialRootOptions } from './DialRoot';
 import { createDialTimelineRoot } from './DialTimeline';
 import type { DialTimelineHandle } from './DialTimeline';
+import { setAutoVersionThumbnails } from '../versions/controller';
 
 export interface StudioTab {
   id: string;
@@ -111,6 +112,10 @@ export interface DialStudioOptions {
   rootAttribute?: string;
   /** Keep wheel scrolling over editor UI off the page. Default true. */
   isolateScroll?: boolean;
+  /** Capture each panel's version thumbnail automatically after load.
+   *  Default false: rasterizing a media-heavy page can stall it for seconds;
+   *  thumbnails are still taken when a version is saved. */
+  autoThumbnails?: boolean;
 }
 
 export interface DialStudio {
@@ -154,6 +159,7 @@ export function createDialStudio(options: DialStudioOptions = {}): DialStudio {
   const html = document.documentElement;
   const gap = options.gap ?? 4;
   html.setAttribute('data-dialkit-studio', '');
+  setAutoVersionThumbnails(options.autoThumbnails ?? false);
   html.style.setProperty('--dks-gap', `${gap}px`);
 
   const attr = options.rootAttribute;
@@ -217,6 +223,7 @@ export function createDialStudio(options: DialStudioOptions = {}): DialStudio {
   /* Layers */
   const lay = options.layers;
   let selected = lay ? store.get(lay.storageKey, lay.items[0]?.key ?? '') : '';
+  const opened = new WeakSet<HTMLElement>();
   function applyLayers() {
     if (!lay) return;
     const sec = sectionBy(lay.section);
@@ -242,7 +249,7 @@ export function createDialStudio(options: DialStudioOptions = {}): DialStudio {
         b.setAttribute('role', 'option');
         b.dataset.key = it.key;
         b.append(el('span', 'dks-layer-icon', 'T'), el('span', 'dks-layer-name', it.label), el('span', 'dks-layer-hint'));
-        b.addEventListener('click', () => { selected = it.key; store.set(lay.storageKey, it.key); applyLayers(); });
+        b.addEventListener('click', () => { selected = it.key; store.set(lay.storageKey, it.key); runInspector(); });
         b.addEventListener('mouseenter', () => it.highlight?.(true));
         b.addEventListener('mouseleave', () => it.highlight?.(false));
         box.appendChild(b);
@@ -261,7 +268,7 @@ export function createDialStudio(options: DialStudioOptions = {}): DialStudio {
       if (baseInner && label) {
         for (const f of Array.from(baseInner.querySelectorAll<HTMLElement>(':scope > .dialkit-folder'))) {
           f.classList.add('dks-base-folder');
-          inner.insertBefore(f, label);
+          inner.insertBefore(f, label);   // only folders still in their own panel are found here
         }
       }
     }
@@ -276,7 +283,11 @@ export function createDialStudio(options: DialStudioOptions = {}): DialStudio {
       const on = key === selected;
       f.style.display = on ? '' : 'none';
       f.classList.toggle('dks-layer-folder', on);
-      if (on && f.dataset.open === 'false') f.querySelector<HTMLElement>(':scope > .dialkit-folder-header')?.click();
+      // Open the selected folder once; never keep clicking (that would toggle it forever)
+      if (on && f.dataset.open === 'false' && !opened.has(f)) {
+        opened.add(f);
+        f.querySelector<HTMLElement>(':scope > .dialkit-folder-header')?.click();
+      }
     }
   }
 
@@ -303,7 +314,7 @@ export function createDialStudio(options: DialStudioOptions = {}): DialStudio {
         b.addEventListener('click', () => {
           activeTab = t.id;
           store.set(options.inspector?.storageKey, t.id);
-          applyInspector();
+          runInspector();
           if (t.sections.length === 1) {
             const sec = sectionBy(t.sections[0]);
             if (sec && sec.dataset.open === 'false') sec.querySelector<HTMLElement>(':scope > .dialkit-folder-header')?.click();
@@ -413,7 +424,7 @@ export function createDialStudio(options: DialStudioOptions = {}): DialStudio {
     if (!tlTabs.some((t) => t.id === id)) return;
     tlTab = id;
     store.set(tl?.storageKey, id);
-    applyTimeline();
+    runTimeline();
   }
 
   /* Live snapshots of the page into a stop's thumbnail */
@@ -447,6 +458,7 @@ export function createDialStudio(options: DialStudioOptions = {}): DialStudio {
     thumb.querySelectorAll(':scope > .dks-live').forEach((n) => n.remove());
     thumb.appendChild(holder);
     thumb.classList.add('dks-has-live');
+    mo2.takeRecords();
   }
 
   const shotAt: Record<string, number> = {};
@@ -572,13 +584,17 @@ export function createDialStudio(options: DialStudioOptions = {}): DialStudio {
   if (options.isolateScroll !== false) window.addEventListener('wheel', onWheel, { passive: false, capture: true });
 
   /* ───── Keep layout applied as DialKit re-renders ───── */
+  // Re-apply when DialKit re-renders, but ignore the changes Studio makes
+  // itself (otherwise each pass would schedule the next one, forever).
   let r1 = 0, r2 = 0;
-  const mo1 = new MutationObserver(() => { cancelAnimationFrame(r1); r1 = requestAnimationFrame(applyInspector); });
+  const runInspector = () => { applyInspector(); mo1.takeRecords(); };
+  const runTimeline = () => { applyTimeline(); mo2.takeRecords(); };
+  const mo1 = new MutationObserver(() => { cancelAnimationFrame(r1); r1 = requestAnimationFrame(runInspector); });
+  const mo2 = new MutationObserver(() => { cancelAnimationFrame(r2); r2 = requestAnimationFrame(runTimeline); });
   mo1.observe(root.element, { childList: true, subtree: true });
-  const mo2 = new MutationObserver(() => { cancelAnimationFrame(r2); r2 = requestAnimationFrame(applyTimeline); });
   mo2.observe(dock.element, { childList: true, subtree: true });
-  applyInspector();
-  applyTimeline();
+  runInspector();
+  runTimeline();
 
   return {
     root,
@@ -586,7 +602,7 @@ export function createDialStudio(options: DialStudioOptions = {}): DialStudio {
     getTimelineTab: () => tlTab,
     setTimelineTab,
     isTimelineVisible: () => dockShown,
-    refresh() { applyInspector(); applyTimeline(); },
+    refresh() { runInspector(); runTimeline(); },
     destroy() {
       cancelAnimationFrame(raf);
       mo1.disconnect();
