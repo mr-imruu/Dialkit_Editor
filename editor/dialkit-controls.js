@@ -971,11 +971,11 @@
         color: rgba(255,255,255,.55); font: inherit; font-size: 12px; font-weight: 500; }
       .lw-tl-tab:hover { color: rgba(255,255,255,.85); }
       .lw-tl-tab[aria-selected="true"] { background: rgba(255,255,255,.14); color: #fff; }
-      .lw-minimap { display: flex; gap: 8px; margin: 2px 0 4px; }
-      .lw-stop { display: flex; flex-direction: column; gap: 4px; width: 84px; padding: 0; border: 0; background: none;
+      .lw-minimap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 2px 0 4px; }
+      .lw-stop { display: block; min-width: 0; padding: 0; border: 0; background: none;
         cursor: pointer; color: rgba(255,255,255,.55); font: inherit; font-size: 11px; text-align: left; }
       .lw-stop:hover { color: #fff; }
-      .lw-thumb { position: relative; height: 46px; border-radius: 6px; overflow: hidden; background: #1b1918;
+      .lw-thumb { display: block; position: relative; height: 46px; border-radius: 6px; overflow: hidden; background: #1b1918;
         outline: 1px solid rgba(255,255,255,.08); outline-offset: -1px; transition: outline-color .15s; }
       .lw-stop[aria-current="true"] { color: #fff; }
       .lw-stop[aria-current="true"] .lw-thumb { outline: 1.5px solid #4c8dff; }
@@ -984,9 +984,14 @@
       .lw-thumb .ttl { position: absolute; left: 8%; height: 4px; border-radius: 2px; background: rgba(26,20,12,.75); }
       .lw-thumb .cell { position: absolute; border-radius: 2px; background-image: var(--sheet); background-size: 201.5% 201.5%; }
       .lw-thumb .card { position: absolute; border-radius: 2px; background: var(--card, #221d18); }
-      .lw-stop-meta { display: flex; justify-content: space-between; }
-      .lw-stop-meta em { font-style: normal; opacity: .55; }
-      .lw-progress { position: relative; width: calc(3 * 84px + 2 * 8px); height: 2px; margin: 2px 0 6px; border-radius: 1px; background: rgba(255,255,255,.1); }
+      /* Name inside the thumbnail; its scroll time appears on hover */
+      .lw-tag { position: absolute; left: 6px; bottom: 6px; z-index: 2; display: flex; gap: 6px; align-items: center;
+        padding: 2px 7px; border-radius: 5px; background: rgba(12,11,10,.62); color: #fff; font-size: 11px; line-height: 16px;
+        -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+      .lw-tag b { font-weight: 500; }
+      .lw-tag em { font-style: normal; opacity: .7; display: none; }
+      .lw-stop:hover .lw-tag em, .lw-stop:focus-visible .lw-tag em { display: inline; }
+      .lw-progress { position: relative; height: 2px; margin: 2px 0 6px; border-radius: 1px; background: rgba(255,255,255,.1); }
       .lw-progress i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 1px; background: #4c8dff; }`;
     document.head.appendChild(tlCss);
 
@@ -1063,7 +1068,8 @@
             b.type = 'button';
             b.className = 'lw-stop';
             b.dataset.stop = st.id;
-            b.innerHTML = `<span class="lw-thumb">${thumbHTML[st.id]}</span><span class="lw-stop-meta"><span>${st.label}</span><em></em></span>`;
+            b.innerHTML = `<span class="lw-thumb">${thumbHTML[st.id]}<span class="lw-tag"><b>${st.label}</b><em></em></span></span>`;
+            b.setAttribute('aria-label', `Jump to ${st.label}`);
             b.addEventListener('click', () => jump(stops().find(x => x.id === st.id).at));
             map.appendChild(b);
           }
