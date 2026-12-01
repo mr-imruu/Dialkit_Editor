@@ -972,14 +972,17 @@
         color: rgba(255,255,255,.55); font: inherit; font-size: 12px; font-weight: 500; }
       .lw-tl-tab:hover { color: rgba(255,255,255,.85); }
       .lw-tl-tab[aria-selected="true"] { background: rgba(255,255,255,.14); color: #fff; }
-      .lw-minimap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 2px 0 4px; }
-      .lw-stop { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 5px; border: 0; border-radius: 9px;
+      /* Pinned under the tabs while the timeline scrolls */
+      .lw-minimap { position: sticky; top: var(--lw-tl-tabs-h, 0px); z-index: 8; display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; margin: 0 -12px; padding: 2px 12px 6px;
+        background: var(--dial-glass-bg, rgb(33,33,33)); }
+      .lw-stop { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 3px; border: 0; border-radius: 7px;
         background: rgba(255,255,255,.04); transition: background .15s;
         cursor: pointer; color: rgba(255,255,255,.55); font: inherit; font-size: 11px; text-align: left; }
       .lw-stop:hover { color: #fff; }
       /* Thumbnail keeps the page's real shape (no stretching) */
-      .lw-thumb { display: block; flex: none; position: relative; height: 46px; aspect-ratio: var(--lw-page-ar, 1.6);
-        border-radius: 5px; overflow: hidden; background: #1b1918;
+      .lw-thumb { display: block; flex: none; position: relative; height: 30px; aspect-ratio: var(--lw-page-ar, 1.6);
+        border-radius: 4px; overflow: hidden; background: #1b1918;
         outline: 1px solid rgba(255,255,255,.08); outline-offset: -1px; transition: outline-color .15s; }
       .lw-stop[aria-current="true"] { color: #fff; }
       .lw-stop[aria-current="true"] { background: rgba(76,141,255,.14); }
@@ -994,9 +997,9 @@
       .lw-live { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
       .lw-thumb.has-live > :not(.lw-live) { display: none; }
       .lw-tag { display: flex; flex-direction: column; gap: 1px; min-width: 0; text-align: left; line-height: 1.3; }
-      .lw-tag b { font-weight: 500; font-size: 12px; color: #fff; }
-      .lw-tag em { font-style: normal; font-size: 11px; color: rgba(255,255,255,.5); }
-      .lw-progress { position: relative; height: 2px; margin: 2px 0 6px; border-radius: 1px; background: rgba(255,255,255,.1); }
+      .lw-tag b { font-weight: 500; font-size: 11px; color: #fff; }
+      .lw-tag em { font-style: normal; font-size: 10px; color: rgba(255,255,255,.5); }
+      .lw-progress { grid-column: 1 / -1; position: relative; height: 2px; border-radius: 1px; background: rgba(255,255,255,.1); }
       .lw-progress i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 1px; background: #4c8dff; }`;
     document.head.appendChild(tlCss);
 
@@ -1113,9 +1116,9 @@
           const prog = document.createElement('div');
           prog.className = 'lw-progress';
           prog.innerHTML = '<i></i>';
+          map.appendChild(prog);   // progress bar lives inside the pinned map
           const body = sec.querySelector(':scope > .dialkit-timeline-body');
           sec.insertBefore(map, body);
-          sec.insertBefore(prog, body);
         }
       }
     }
@@ -1179,7 +1182,7 @@
         b.setAttribute('aria-current', String(b.dataset.stop === near.id && Math.abs(near.at - pos) < (kind === 'intro' ? 0.15 : 0.08)));
         b.querySelector('em').textContent = `${s2.at.toFixed(2)}s`;
       }
-      const bar = map.nextElementSibling && map.nextElementSibling.querySelector('i');
+      const bar = map.querySelector('.lw-progress > i');
       if (bar) bar.style.width = `${Math.max(0, Math.min(1, pos / len)) * 100}%`;
     }
 
