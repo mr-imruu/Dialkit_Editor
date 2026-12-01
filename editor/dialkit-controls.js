@@ -219,12 +219,13 @@
         if (pos !== lastBtn) { tlBtn.style.left = `${left}px`; tlBtn.style.bottom = `${bottom}px`; lastBtn = pos; }
       }
 
-      // Canvas: while the inspector is open, the page shrinks into the space
-      // left of it (and above the timeline, if shown), keeping its real
-      // layout, scaled and centred. Inspector closed → full-size page.
+      // Canvas: the page shrinks to make room for whatever editor UI is open,
+      // keeping its real layout, scaled and centred. Inspector open → space
+      // left of it; timeline open → space above it. With the inspector closed
+      // the page uses the full width (no empty inspector column).
       let canvas = 'none';
-      if (panelOpen) {
-        const fw = p.left - GAP - GAP;
+      if (panelOpen || d) {
+        const fw = (panelOpen ? p.left - GAP : W - GAP) - GAP;
         const fh = (d ? d.top - GAP : Hh - GAP) - GAP;
         const sc = Math.max(0.1, Math.min(fw / W, fh / Hh));
         const x = GAP + (fw - W * sc) / 2, y = GAP + (fh - Hh * sc) / 2;
