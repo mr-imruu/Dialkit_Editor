@@ -130,6 +130,7 @@
   // Timeline dock: full width along the bottom. Panel: top-right, clear of it.
   let onDockVisibility = () => {};
   let tlBtn = null;   // the round timeline toggle; rides on top of the dock
+  let dockTick = null; // per-frame update for the timeline tabs / mini-map
   const dock = reduce ? null : DialKit.createDialTimelineRoot({
     theme: 'dark', defaultVisible: false, defaultOpen: true,
     onVisibilityChange: v => onDockVisibility(v),   // also fires for DialKit's own "Toggle timeline"
@@ -241,6 +242,7 @@
         const ah = Math.round(d ? d.top - GAP : Hh);
         area = `${aw}x${ah}`;
       }
+      if (dockTick) dockTick();
       if (area !== lastCanvas) {
         const st = stage.style;
         if (area) {
@@ -936,4 +938,138 @@
     }
     e.preventDefault();                                  // nothing left to scroll: don't move the page
   }, { passive: false, capture: true });
+
+  /* ───────── Timeline: Intro / Scroll tabs + mini-map ─────────
+     One timeline at a time. The Scroll tab adds a mini-map of the page's three
+     states (Hero · Peek · Grid): click one to jump there; the current state
+     lights up and a thin bar follows the scroll position. */
+  if (dock) {
+    const TL_TABS = [
+      { id: 'intro', label: 'Intro', match: n => /^intro/i.test(n) },
+      { id: 'scroll', label: 'Scroll', match: n => /^scroll/i.test(n) },
+    ];
+    let tlTab = 'intro';
+    try { tlTab = localStorage.getItem('lw-timeline-tab') || tlTab; } catch (e) {}
+
+    const tlCss = document.createElement('style');
+    tlCss.textContent = `
+      .lw-tl-tabs { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 2px;
+        margin: 8px 0 0; padding: 3px; width: max-content; border-radius: 9px; background: rgba(255,255,255,.06); }
+      .lw-tl-tab { padding: 5px 14px; border: 0; border-radius: 7px; background: transparent; cursor: pointer;
+        color: rgba(255,255,255,.55); font: inherit; font-size: 12px; font-weight: 500; }
+      .lw-tl-tab:hover { color: rgba(255,255,255,.85); }
+      .lw-tl-tab[aria-selected="true"] { background: rgba(255,255,255,.14); color: #fff; }
+      .lw-minimap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 2px 0 4px; }
+      .lw-stop { display: flex; flex-direction: column; gap: 5px; padding: 0; border: 0; background: none;
+        cursor: pointer; color: rgba(255,255,255,.55); font: inherit; font-size: 11px; text-align: left; }
+      .lw-stop:hover { color: #fff; }
+      .lw-thumb { position: relative; height: 54px; border-radius: 7px; overflow: hidden; background: #1b1918;
+        outline: 1px solid rgba(255,255,255,.08); outline-offset: -1px; transition: outline-color .15s; }
+      .lw-stop[aria-current="true"] { color: #fff; }
+      .lw-stop[aria-current="true"] .lw-thumb { outline: 1.5px solid #4c8dff; }
+      .lw-thumb .ph1 { position: absolute; inset: 0; background: var(--poster) center 40% / cover no-repeat; }
+      .lw-thumb .cream { position: absolute; left: 0; right: 0; bottom: 0; background: var(--cream, #f3e7d5); }
+      .lw-thumb .ttl { position: absolute; left: 8%; height: 4px; border-radius: 2px; background: rgba(26,20,12,.75); }
+      .lw-thumb .cell { position: absolute; border-radius: 2px; background-image: var(--sheet); background-size: 201.5% 201.5%; }
+      .lw-thumb .card { position: absolute; border-radius: 2px; background: var(--card, #221d18); }
+      .lw-stop-meta { display: flex; justify-content: space-between; }
+      .lw-stop-meta em { font-style: normal; opacity: .55; }
+      .lw-progress { position: relative; height: 2px; margin: 2px 0 6px; border-radius: 1px; background: rgba(255,255,255,.1); }
+      .lw-progress i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 1px; background: #4c8dff; }`;
+    document.head.appendChild(tlCss);
+
+    const sectionName = sec => {
+      const id = sec.querySelector('.dialkit-timeline-identity');
+      return id ? id.textContent.trim() : '';
+    };
+    const stops = () => [
+      { id: 'hero', label: 'Hero', at: 0 },
+      { id: 'peek', label: 'Peek', at: peekAt() },
+      { id: 'grid', label: 'Grid', at: STEP2 },
+    ];
+    const thumbHTML = {
+      hero: '<span class="ph1"></span>',
+      peek: '<span class="ph1"></span><span class="cream" style="height:38%"><span class="ttl" style="top:22%;width:38%"></span><span class="ttl" style="top:55%;width:24%;opacity:.5"></span></span>',
+      grid: '<span class="cream" style="top:0"><span class="ttl" style="top:9%;width:34%"></span><span class="cell" style="left:6%;top:26%;width:44%;height:66%;background-position:100% 0"></span><span class="card" style="left:54%;top:26%;width:40%;height:30%"></span><span class="cell" style="left:54%;top:60%;width:40%;height:32%;background-position:100% 100%"></span></span>',
+    };
+
+    function applyTimelineTabs() {
+      const dk = dock.element.querySelector('.dialkit-timeline-dock');
+      if (!dk) return;
+      let bar = dk.querySelector(':scope > .lw-tl-tabs');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.className = 'lw-tl-tabs';
+        bar.setAttribute('role', 'tablist');
+        for (const t of TL_TABS) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'lw-tl-tab';
+          b.setAttribute('role', 'tab');
+          b.dataset.tab = t.id;
+          b.textContent = t.label;
+          b.addEventListener('click', () => {
+            tlTab = t.id;
+            try { localStorage.setItem('lw-timeline-tab', tlTab); } catch (e) {}
+            applyTimelineTabs();
+          });
+          bar.appendChild(b);
+        }
+        dk.insertBefore(bar, dk.firstChild);
+      }
+      bar.querySelectorAll('.lw-tl-tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tlTab)));
+      const active = TL_TABS.find(t => t.id === tlTab) || TL_TABS[0];
+      for (const sec of dk.querySelectorAll(':scope > .dialkit-timeline-section')) {
+        const name = sectionName(sec);
+        sec.style.display = active.match(name) ? '' : 'none';
+        // Mini-map lives in the Scroll section, between its header and tracks
+        if (TL_TABS[1].match(name) && !sec.querySelector(':scope > .lw-minimap')) {
+          const map = document.createElement('div');
+          map.className = 'lw-minimap';
+          for (const st of stops()) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'lw-stop';
+            b.dataset.stop = st.id;
+            b.innerHTML = `<span class="lw-thumb">${thumbHTML[st.id]}</span><span class="lw-stop-meta"><span>${st.label}</span><em></em></span>`;
+            b.addEventListener('click', () => jump(stops().find(x => x.id === st.id).at));
+            map.appendChild(b);
+          }
+          const prog = document.createElement('div');
+          prog.className = 'lw-progress';
+          prog.innerHTML = '<i></i>';
+          const body = sec.querySelector(':scope > .dialkit-timeline-body');
+          sec.insertBefore(map, body);
+          sec.insertBefore(prog, body);
+        }
+      }
+    }
+
+    // Live state: which page state is current, and how far through the scroll
+    let lastMini = '';
+    dockTick = () => {
+      if (dock.element.hidden || tlTab !== 'scroll') return;
+      const map = dock.element.querySelector('.lw-minimap');
+      if (!map) return;
+      const H = E.H || innerHeight;
+      const pos = Math.max(0, Math.min(STEP2, (E.lenis ? E.lenis.scroll : scrollY) / H));
+      const st = stops();
+      const near = st.reduce((a, b) => (Math.abs(b.at - pos) < Math.abs(a.at - pos) ? b : a));
+      const key = `${near.id}|${pos.toFixed(3)}|${st[1].at.toFixed(3)}`;
+      if (key === lastMini) return;
+      lastMini = key;
+      for (const b of map.children) {
+        const s2 = st.find(x => x.id === b.dataset.stop);
+        b.setAttribute('aria-current', String(b.dataset.stop === near.id && Math.abs(near.at - pos) < 0.08));
+        b.querySelector('em').textContent = `${s2.at.toFixed(2)}s`;
+      }
+      const bar = dock.element.querySelector('.lw-progress > i');
+      if (bar) bar.style.width = `${(pos / STEP2) * 100}%`;
+    };
+
+    let tlRaf = 0;
+    new MutationObserver(() => { cancelAnimationFrame(tlRaf); tlRaf = requestAnimationFrame(applyTimelineTabs); })
+      .observe(dock.element, { childList: true, subtree: true });
+    applyTimelineTabs();
+  }
 })();

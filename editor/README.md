@@ -2,7 +2,7 @@
 
 `dialkit-controls.js`: a live design editor built on this repo's DialKit.
 
-- **Timeline** (bottom): intro and scroll motion, one row per layer. Drag a bar to retime it.
+- **Timeline** (bottom): Intro / Scroll tabs, one row per layer; drag a bar to retime it. The Scroll tab has a Hero · Peek · Grid mini-map: click a state to jump there.
 - **Inspector, Controls tab**: Text (base fonts, then a layers list; pick a layer to edit its words, font, weight, size, spacing, case, colour), Media (images, video, photo card), Colours, Debug.
 - **Inspector, Playback tab**: replay / skip / jump, loader, scroll feel.
 
