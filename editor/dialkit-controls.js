@@ -238,25 +238,27 @@
       // narrower window). The open timeline does not squash it: the page keeps
       // the window's full-height layout and is scaled down evenly to fit above
       // the timeline, centred, so it keeps its real proportions.
+      // A ${GAP}px gap surrounds the page on every side, like the inspector.
       let area = '';
       if (panelOpen || d) {
-        const aw = Math.round(panelOpen ? p.left - GAP : W);
-        const sc = d ? Math.min(1, (d.top - GAP) / Hh) : 1;
-        area = `${aw}x${Hh}x${sc.toFixed(4)}`;
+        const aw = Math.round((panelOpen ? p.left - GAP : W - GAP) - GAP);
+        const ah = Math.round(Hh - 2 * GAP);
+        const sc = d ? Math.min(1, (d.top - 2 * GAP) / ah) : 1;
+        area = `${aw}x${ah}x${sc.toFixed(4)}`;
       }
       if (dockTick) dockTick();
       if (area !== lastCanvas) {
         const st = stage.style;
         if (area) {
           const [aw, ah, sc] = area.split('x').map(Number);
-          st.right = 'auto'; st.bottom = 'auto';
+          st.left = `${GAP}px`; st.top = `${GAP}px`; st.right = 'auto'; st.bottom = 'auto';
           st.width = `${aw}px`; st.height = `${ah}px`;
           st.transformOrigin = '0 0';
           st.transform = sc < 1 ? `translateX(${((aw - aw * sc) / 2).toFixed(1)}px) scale(${sc})` : '';
           root.style.setProperty('--vw1', `${aw / 100}px`);
           root.style.setProperty('--vh1', `${ah / 100}px`);
         } else {
-          st.right = st.bottom = st.width = st.height = st.transform = st.transformOrigin = '';
+          st.left = st.top = st.right = st.bottom = st.width = st.height = st.transform = st.transformOrigin = '';
           root.style.removeProperty('--vw1');
           root.style.removeProperty('--vh1');
         }
