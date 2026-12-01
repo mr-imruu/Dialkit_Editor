@@ -955,12 +955,17 @@
     tlCss.textContent = `
       /* Pinned strip: stays on top while the dock scrolls; timeline headers pin under it */
       .lw-tl-tabs { position: sticky; top: 0; z-index: 9; margin: 0 -12px; padding: 8px 12px 6px;
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
         background: var(--dial-glass-bg, rgb(33,33,33)); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
       .lw-tl-pill { display: flex; align-items: center; gap: 2px; padding: 3px; width: max-content;
         border-radius: 9px; background: rgba(255,255,255,.06); }
       .dialkit-timeline-dock .dialkit-timeline-header { top: var(--lw-tl-tabs-h, 0px) !important; }
       /* The tabs name the timeline, so its own title is hidden (its slot keeps the buttons right) */
       .dialkit-timeline-dock .dialkit-timeline-title { visibility: hidden; }
+      /* Each timeline's buttons sit in the tab strip; its own header row is gone */
+      .dialkit-timeline-dock .dialkit-timeline-section > .dialkit-timeline-header { display: none !important; }
+      .lw-tl-tabs > .dialkit-timeline-actions { margin-left: auto; }
+      .lw-tl-tabs > .dialkit-timeline-actions[data-lw-hidden] { display: none; }
       .lw-tl-tab { padding: 5px 14px; border: 0; border-radius: 7px; background: transparent; cursor: pointer;
         color: rgba(255,255,255,.55); font: inherit; font-size: 12px; font-weight: 500; }
       .lw-tl-tab:hover { color: rgba(255,255,255,.85); }
@@ -1032,7 +1037,22 @@
       const active = TL_TABS.find(t => t.id === tlTab) || TL_TABS[0];
       for (const sec of dk.querySelectorAll(':scope > .dialkit-timeline-section')) {
         const name = sectionName(sec);
-        sec.style.display = active.match(name) ? '' : 'none';
+        const isActive = active.match(name);
+        sec.style.display = isActive ? '' : 'none';
+        // Move this timeline's buttons (play, replay, versions, copy, fold) into
+        // the strip; if DialKit re-renders them, the new set replaces the old
+        const tab = TL_TABS.find(t => t.match(name));
+        const fresh = sec.querySelector(':scope > .dialkit-timeline-header > .dialkit-timeline-actions');
+        if (tab && fresh) {
+          bar.querySelectorAll(`:scope > .dialkit-timeline-actions[data-lw-for="${tab.id}"]`).forEach(old => old.remove());
+          fresh.dataset.lwFor = tab.id;
+          bar.appendChild(fresh);
+        }
+        if (tab) {
+          bar.querySelectorAll(`:scope > .dialkit-timeline-actions[data-lw-for="${tab.id}"]`).forEach(a => {
+            if (isActive) a.removeAttribute('data-lw-hidden'); else a.setAttribute('data-lw-hidden', '');
+          });
+        }
         // Mini-map lives in the Scroll section, between its header and tracks
         if (TL_TABS[1].match(name) && !sec.querySelector(':scope > .lw-minimap')) {
           const map = document.createElement('div');
