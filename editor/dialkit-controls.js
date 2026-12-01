@@ -959,6 +959,8 @@
       .lw-tl-pill { display: flex; align-items: center; gap: 2px; padding: 3px; width: max-content;
         border-radius: 9px; background: rgba(255,255,255,.06); }
       .dialkit-timeline-dock .dialkit-timeline-header { top: var(--lw-tl-tabs-h, 0px) !important; }
+      /* The tabs name the timeline, so its own title is hidden (its slot keeps the buttons right) */
+      .dialkit-timeline-dock .dialkit-timeline-title { visibility: hidden; }
       .lw-tl-tab { padding: 5px 14px; border: 0; border-radius: 7px; background: transparent; cursor: pointer;
         color: rgba(255,255,255,.55); font: inherit; font-size: 12px; font-weight: 500; }
       .lw-tl-tab:hover { color: rgba(255,255,255,.85); }
