@@ -723,4 +723,33 @@
   new MutationObserver(() => { cancelAnimationFrame(tabRaf); tabRaf = requestAnimationFrame(applyTabs); })
     .observe(dialRoot.element, { childList: true, subtree: true });
   applyTabs();
+
+  /* ───────── Keep editor scrolling off the page ─────────
+     Wheel/trackpad scrolling over the inspector, the timeline or the toggle
+     scrolls only that UI. When it is already at its end (or doesn't scroll),
+     the browser would hand the scroll to the page; this stops that. */
+  const scrollCss = document.createElement('style');
+  scrollCss.textContent = `.dialkit-root, .dialkit-root * { overscroll-behavior: contain; }`;
+  document.head.appendChild(scrollCss);
+
+  const canScroll = (el, dy, dx) => {
+    const cs = getComputedStyle(el);
+    if (dy && /(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) {
+      if (dy < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1) return true;
+    }
+    if (dx && /(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1) {
+      if (dx < 0 ? el.scrollLeft > 0 : el.scrollLeft + el.clientWidth < el.scrollWidth - 1) return true;
+    }
+    return false;
+  };
+  const isEditorUI = el => el && el.closest && el.closest('.dialkit-root, .lw-tl-toggle');
+  window.addEventListener('wheel', e => {
+    const ui = isEditorUI(e.target);
+    if (!ui || e.ctrlKey || e.metaKey) return;          // pinch / Cmd-zoom stay with the timeline
+    for (let el = e.target; el && el !== document.body; el = el.parentElement) {
+      if (canScroll(el, e.deltaY, e.deltaX)) return;     // some editor area can take it
+      if (el === ui) break;
+    }
+    e.preventDefault();                                  // nothing left to scroll: don't move the page
+  }, { passive: false, capture: true });
 })();
