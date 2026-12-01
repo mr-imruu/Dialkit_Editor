@@ -686,7 +686,7 @@
     .lw-sec-actions { display: flex; align-items: center; gap: 2px; }
     .dialkit-root .lw-sec-actions button {
       width: 26px; height: 26px; min-width: 0; padding: 0; margin: 0; flex: none;
-      display: flex; align-items: center; justify-content: center; overflow: hidden;
+      display: flex; align-items: center; justify-content: center; overflow: hidden; gap: 0;
       border: 0; border-radius: 7px; cursor: pointer;
       background: transparent; color: rgba(255, 255, 255, .55); font-size: 0; line-height: 0;
       transition: background .15s, color .15s; }
