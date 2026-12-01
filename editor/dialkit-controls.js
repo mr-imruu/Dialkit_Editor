@@ -197,7 +197,7 @@
       /* Same ${GAP}px spacing for the inspector and the timeline */
       .dialkit-root { --dial-panel-inset: ${GAP}px; }
       /* The open inspector always runs the full height, however little it shows */
-      .dialkit-panel-inner:not([data-collapsed="true"]) { min-height: calc(100vh - ${2 * GAP}px); }
+      .dialkit-panel-inner:not([data-collapsed="true"]) { min-height: calc(100vh - ${2 * GAP}px); box-shadow: none !important; }
       .dialkit-timeline { left: ${GAP}px; bottom: ${GAP}px; }`;
     document.head.appendChild(canvasCss);
 
