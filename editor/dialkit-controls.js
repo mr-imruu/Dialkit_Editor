@@ -701,6 +701,11 @@
     /* With no saved versions the strip is empty: drop its frame and divider */
     .dialkit-folder-section .dialkit-versions:has(> .dialkit-versions-strip[hidden]) { display: none; }
     .dialkit-folder-section.lw-first-sec { border-top: 0 !important; }
+    /* No divider lines in the inspector: folders, sections, header, versions */
+    .dialkit-root .dialkit-folder,
+    .dialkit-root .dialkit-folder-section,
+    .dialkit-root .dialkit-panel-header,
+    .dialkit-root .dialkit-versions { border-top: 0 !important; border-bottom: 0 !important; }
 
     /* Text section: layers box + the selected layer's type controls */
     .lw-layers { margin: 4px 0 10px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 8px;
