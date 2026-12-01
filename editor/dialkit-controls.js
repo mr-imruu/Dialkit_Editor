@@ -19,8 +19,8 @@
 
   /* ───────── Timelines (one row per layer) ───────── */
   if (!reduce) {
-    const introTL = DialKit.createDialTimeline('Intro', INTRO, { id: 'lw-intro', persist: true, autoplay: false });
-    const scrollTL = DialKit.createDialTimeline('Scroll  (1s = 1 screen)', SCROLL, { id: 'lw-scroll', persist: true, autoplay: false });
+    const introTL = DialKit.createDialTimeline('Intro', INTRO, { id: 'lw-intro-v2', persist: true, autoplay: false });
+    const scrollTL = DialKit.createDialTimeline('Scroll  (1s = 1 screen)', SCROLL, { id: 'lw-scroll-v2', persist: true, autoplay: false });
     E.attachTimelines(introTL, scrollTL, DialKit.TimelineStore);
   }
 
@@ -953,8 +953,12 @@
 
     const tlCss = document.createElement('style');
     tlCss.textContent = `
-      .lw-tl-tabs { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 2px;
-        margin: 8px 0 0; padding: 3px; width: max-content; border-radius: 9px; background: rgba(255,255,255,.06); }
+      /* Pinned strip: stays on top while the dock scrolls; timeline headers pin under it */
+      .lw-tl-tabs { position: sticky; top: 0; z-index: 9; margin: 0 -12px; padding: 8px 12px 6px;
+        background: var(--dial-glass-bg, rgb(33,33,33)); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+      .lw-tl-pill { display: flex; align-items: center; gap: 2px; padding: 3px; width: max-content;
+        border-radius: 9px; background: rgba(255,255,255,.06); }
+      .dialkit-timeline-dock .dialkit-timeline-header { top: var(--lw-tl-tabs-h, 0px) !important; }
       .lw-tl-tab { padding: 5px 14px; border: 0; border-radius: 7px; background: transparent; cursor: pointer;
         color: rgba(255,255,255,.55); font: inherit; font-size: 12px; font-weight: 500; }
       .lw-tl-tab:hover { color: rgba(255,255,255,.85); }
@@ -1000,7 +1004,10 @@
       if (!bar) {
         bar = document.createElement('div');
         bar.className = 'lw-tl-tabs';
-        bar.setAttribute('role', 'tablist');
+        const pill = document.createElement('div');
+        pill.className = 'lw-tl-pill';
+        pill.setAttribute('role', 'tablist');
+        bar.appendChild(pill);
         for (const t of TL_TABS) {
           const b = document.createElement('button');
           b.type = 'button';
@@ -1013,9 +1020,11 @@
             try { localStorage.setItem('lw-timeline-tab', tlTab); } catch (e) {}
             applyTimelineTabs();
           });
-          bar.appendChild(b);
+          pill.appendChild(b);
         }
         dk.insertBefore(bar, dk.firstChild);
+        // Timeline headers pin just below the strip, whatever its height
+        new ResizeObserver(() => dk.style.setProperty('--lw-tl-tabs-h', `${bar.offsetHeight}px`)).observe(bar);
       }
       bar.querySelectorAll('.lw-tl-tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tlTab)));
       const active = TL_TABS.find(t => t.id === tlTab) || TL_TABS[0];
