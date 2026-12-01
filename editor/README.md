@@ -3,8 +3,7 @@
 A live design editor for a scroll-driven landing page, built on
 [DialKit](https://github.com/joshpuckett/dialkit)'s vanilla browser build.
 It was made for the Lumen & Wick candle page, but the page engine stays in
-its own file. This repository holds only the editor layer:
-`dialkit-controls.js`.
+its own file. This folder holds the editor layer: `dialkit-controls.js`.
 
 ## What it adds
 
@@ -44,36 +43,31 @@ its own file. This repository holds only the editor layer:
 Everything persists in the browser (localStorage for values, IndexedDB for
 uploaded fonts and video). Nothing is uploaded anywhere.
 
-## What's in the repo
+## Uses this repo's own DialKit
 
-```
-dialkit-controls.js          the editor
-vendor/dialkit/
-  browser.global.js          DialKit 2.2.1 vanilla browser build (window.DialKit)
-  styles.css                 DialKit styles
-  LICENSE                    DialKit's MIT license (© Josh Puckett)
+The editor runs on the DialKit source in this repository (`src/`), so changes
+you make to DialKit show up in the editor. Build it once after cloning, and
+again after editing `src/`:
+
+```bash
+npm install
+npm run build        # → dist/vanilla/browser.global.js + styles.css
+npm run dev          # or: rebuild on every save
 ```
 
-DialKit ships bundled, so nothing needs installing and there's no build step.
+`dist/` is not committed, so a fresh clone needs the build step.
 
 ## Setup
 
-Copy the `editor/` folder into your project as `dialkit_editor/`. Then load DialKit's
-stylesheet and browser build, then the page engine, then the editor:
+Clone this repo into your project as `dialkit_editor/`. Then load your DialKit
+build's stylesheet and browser bundle, then the page engine, then the editor:
 
 ```html
-<link rel="stylesheet" href="dialkit_editor/vendor/dialkit/styles.css">
+<link rel="stylesheet" href="dialkit_editor/dist/vanilla/styles.css">
 …
-<script src="dialkit_editor/vendor/dialkit/browser.global.js"></script>
+<script src="dialkit_editor/dist/vanilla/browser.global.js"></script>
 <script src="main.js"></script>
-<script src="dialkit_editor/dialkit-controls.js"></script>
-```
-
-To update DialKit later, copy the new build over the vendored files:
-
-```bash
-npm i dialkit@latest
-cp node_modules/dialkit/dist/vanilla/browser.global.js node_modules/dialkit/dist/vanilla/styles.css dialkit_editor/vendor/dialkit/
+<script src="dialkit_editor/editor/dialkit-controls.js"></script>
 ```
 
 Add `?dial=0` to the URL to run the page without the editor.
