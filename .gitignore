@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+
+# Build output (regenerated on install)
+dist/
+.svelte-kit/
+*.tgz
+
+# Generated artifacts from svelte-package
+src/store/DialStore.d.ts
+src/store/DialStore.d.ts.map
+src/svelte/theme-css.ts
+
+# Local timeline demo fixtures
+example/src/TimelineDemo.tsx
+example/src/TimelineSolo.tsx
+example/src/TimelineTest1.tsx
+example/src/TimelineTest2.tsx
+example/public/
+
+# Local controls preview
+example/controls.html
+example/src/Controls.tsx
+example/src/controls.css
+
+# Local showcase page
+example/showcase.html
+example/src/Showcase.tsx
+example/src/showcase-entry.tsx
+example/src/showcase.css
+example/src/assets/showcase/
+example/src/vite-env.d.ts
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+
+# Claude notes
+.claude-plan.md
+.claude/launch.json
+CLAUDE.md
+AGENTS.md
+
+# Generated adapter browser fixtures
+.toolbar-fixtures/
