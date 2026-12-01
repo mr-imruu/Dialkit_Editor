@@ -18,9 +18,10 @@
   const { P, INTRO, SCROLL, STEP2, reduce, root, body, video, measure, replay, skipIntro, peekAt } = E;
 
   /* ───────── Timelines (one row per layer) ───────── */
+  let introTL = null, scrollTL = null;
   if (!reduce) {
-    const introTL = DialKit.createDialTimeline('Intro', INTRO, { id: 'lw-intro-v2', persist: true, autoplay: false });
-    const scrollTL = DialKit.createDialTimeline('Scroll  (1s = 1 screen)', SCROLL, { id: 'lw-scroll-v2', persist: true, autoplay: false });
+    introTL = DialKit.createDialTimeline('Intro', INTRO, { id: 'lw-intro-v2', persist: true, autoplay: false });
+    scrollTL = DialKit.createDialTimeline('Scroll  (1s = 1 screen)', SCROLL, { id: 'lw-scroll-v2', persist: true, autoplay: false });
     E.attachTimelines(introTL, scrollTL, DialKit.TimelineStore);
   }
 
@@ -271,48 +272,43 @@
      (see "Inspector tabs" below): Playback, and everything else. */
 
   // Playback tab
+  // Playback tab, grouped by page phase (matches the timeline's tabs).
+  // Replay and Hero / Peek / Grid jumps live in the timeline now.
   const playKit = DialKit.createDialKit('Playback', {
-    playback: {
-      replay: { type: 'action', label: 'Replay intro' },
+    intro: {
       skip: { type: 'action', label: 'Skip intro' },
-      hero: { type: 'action', label: 'Go to hero' },
-      peek: { type: 'action', label: 'Go to peek' },
-      grid: { type: 'action', label: 'Go to grid' },
-    },
-    loader: {
-      tileScale: [P.tileScale, 0.5, 1.8, 0.01],
+      tileSize: [P.tileScale, 0.5, 1.8, 0.01],
       glow: [P.glow, 0, 1.5, 0.05],
       shade: [P.shade, 0, 1, 0.05],
     },
-    scrollFeel: {
-      lerp: [P.lerp, 0.01, 0.3, 0.005],
-      tilt: [P.tilt, 0, 30, 0.5],
-      trail: [P.trail, 0.02, 1, 0.01],
-      blur: [P.blur, 0, 24, 0.5],
+    hero: {
+      photoCutEvery: [P.cutEvery, 0.5, 6, 0.02],
+      photoPushIn: [P.pushIn, 0, 0.25, 0.005],
+    },
+    scroll: {
+      smoothness: [P.lerp, 0.01, 0.3, 0.005],
+      tileTilt: [P.tilt, 0, 30, 0.5],
+      tileLag: [P.trail, 0.02, 1, 0.01],
+      fadeBlur: [P.blur, 0, 24, 0.5],
     },
   }, {
-    id: 'lw-playback',
+    id: 'lw-playback-v2',
     persist: true,
-    onAction: path => {
-      const a = String(path).split('.').pop();
-      if (a === 'replay') replay();
-      else if (a === 'skip') skipIntro();
-      else if (a === 'hero') jump(0);
-      else if (a === 'peek') jump(peekAt());
-      else if (a === 'grid') jump(STEP2);
-    },
+    onAction: path => { if (String(path).endsWith('skip')) skipIntro(); },
   });
   playKit.subscribe(v => {
-    const lo = v.loader, sc = v.scrollFeel;
-    const tileChanged = P.tileScale !== lo.tileScale;
-    P.tileScale = lo.tileScale;
-    P.glow = lo.glow;
-    P.shade = lo.shade;
-    P.lerp = sc.lerp;
-    if (E.lenis) E.lenis.options.lerp = sc.lerp;
-    P.tilt = sc.tilt;
-    P.trail = sc.trail;
-    P.blur = sc.blur;
+    const it = v.intro, he = v.hero, sc = v.scroll;
+    const tileChanged = P.tileScale !== it.tileSize;
+    P.tileScale = it.tileSize;
+    P.glow = it.glow;
+    P.shade = it.shade;
+    P.cutEvery = he.photoCutEvery;
+    P.pushIn = he.photoPushIn;
+    P.lerp = sc.smoothness;
+    if (E.lenis) E.lenis.options.lerp = sc.smoothness;
+    P.tilt = sc.tileTilt;
+    P.trail = sc.tileLag;
+    P.blur = sc.fadeBlur;
     if (tileChanged) measure();
   });
 
@@ -569,8 +565,6 @@
       poster: orig(POSTER),
     },
     photoCard: {
-      cutEvery: [P.cutEvery, 0.5, 6, 0.02],
-      pushIn: [P.pushIn, 0, 0.25, 0.005],
       photoCard1: orig(SHEET, 'Original (sheet cell)'),
       photoCard2: orig(SHEET, 'Original (sheet cell)'),
       photoCard3: orig(PLATE),
@@ -590,8 +584,6 @@
   });
 
   mediaKit.subscribe(v => {
-    P.cutEvery = v.photoCard.cutEvery;
-    P.pushIn = v.photoCard.pushIn;
     const pv = v.heroVideo.poster;
     if (pv && pv !== POSTER) root.style.setProperty('--poster', `url("${pv}")`);
     else root.style.removeProperty('--poster');
@@ -1003,16 +995,43 @@
       const id = sec.querySelector('.dialkit-timeline-identity');
       return id ? id.textContent.trim() : '';
     };
-    const stops = () => [
-      { id: 'hero', label: 'Hero', at: 0 },
-      { id: 'peek', label: 'Peek', at: peekAt() },
-      { id: 'grid', label: 'Grid', at: STEP2 },
-    ];
+    const TS = DialKit.TimelineStore;
+    const INTRO_ID = 'lw-intro-v2';
+    const introLen = () => { const t = TS.getTransport(INTRO_ID); return (t && t.duration) || INTRO.duration; };
+    const introClip = k => { const v = introTL && introTL.getValues()[k]; return v ? { at: v.at, dur: v.duration } : { at: INTRO[k].at, dur: INTRO[k].duration }; };
+    // Map stops per tab: Scroll stops are scroll positions, Intro stops are intro times
+    const STOPS = {
+      scroll: () => [
+        { id: 'hero', label: 'Hero', at: 0 },
+        { id: 'peek', label: 'Peek', at: peekAt() },
+        { id: 'grid', label: 'Grid', at: STEP2 },
+      ],
+      intro: () => {
+        const g = introClip('videoGrow');
+        return [
+          { id: 'loader', label: 'Loader', at: Math.max(0, Math.min(0.3, g.at - 0.05)) },
+          { id: 'grow', label: 'Grow', at: g.at + g.dur * 0.5 },
+          { id: 'reveal', label: 'Hero', at: introLen() },
+        ];
+      },
+    };
     const thumbHTML = {
       hero: '<span class="ph1"></span>',
       peek: '<span class="ph1"></span><span class="cream" style="height:38%"><span class="ttl" style="top:22%;width:38%"></span><span class="ttl" style="top:55%;width:24%;opacity:.5"></span></span>',
       grid: '<span class="cream" style="top:0"><span class="ttl" style="top:9%;width:34%"></span><span class="cell" style="left:6%;top:26%;width:44%;height:66%;background-position:100% 0"></span><span class="card" style="left:54%;top:26%;width:40%;height:30%"></span><span class="cell" style="left:54%;top:60%;width:40%;height:32%;background-position:100% 100%"></span></span>',
+      loader: '<span class="cream" style="top:0"><span class="ph1" style="inset:auto;left:44%;top:42%;width:12%;height:34%;border-radius:2px"></span></span>',
+      grow: '<span class="cream" style="top:0"><span class="ph1" style="inset:auto;left:18%;top:14%;width:64%;height:78%;border-radius:3px"></span></span>',
+      reveal: '<span class="ph1"></span>',
     };
+    const pageY = () => (E.lenis ? E.lenis.scroll : scrollY) / (E.H || innerHeight);
+    function goToStop(kind, at) {
+      if (kind === 'scroll') return jump(at);
+      // Intro: back to the top, then hold the intro at that moment
+      if (pageY() > 0.002 && E.lenis) E.lenis.scrollTo(0, { immediate: true, force: true });
+      else if (pageY() > 0.002) window.scrollTo(0, 0);
+      TS.pause(INTRO_ID);
+      TS.seek(INTRO_ID, at);
+    }
 
     function applyTimelineTabs() {
       const dk = dock.element.querySelector('.dialkit-timeline-dock');
@@ -1066,18 +1085,20 @@
             if (isActive) a.removeAttribute('data-lw-hidden'); else a.setAttribute('data-lw-hidden', '');
           });
         }
-        // Mini-map lives in the Scroll section, between its header and tracks
-        if (TL_TABS[1].match(name) && !sec.querySelector(':scope > .lw-minimap')) {
+        // Each timeline gets its mini-map between its header and its tracks
+        if (tab && !sec.querySelector(':scope > .lw-minimap')) {
+          const kind = tab.id;
           const map = document.createElement('div');
           map.className = 'lw-minimap';
-          for (const st of stops()) {
+          map.dataset.kind = kind;
+          for (const st of STOPS[kind]()) {
             const b = document.createElement('button');
             b.type = 'button';
             b.className = 'lw-stop';
             b.dataset.stop = st.id;
             b.innerHTML = `<span class="lw-thumb">${thumbHTML[st.id]}</span><span class="lw-tag"><b>${st.label}</b><em></em></span>`;
             b.setAttribute('aria-label', `Jump to ${st.label}`);
-            b.addEventListener('click', () => jump(stops().find(x => x.id === st.id).at));
+            b.addEventListener('click', () => goToStop(kind, STOPS[kind]().find(x => x.id === st.id).at));
             map.appendChild(b);
           }
           const prog = document.createElement('div');
@@ -1094,8 +1115,8 @@
        (current text, fonts, colours, photos, the video's current frame) is
        scaled into that state's thumbnail. Refreshed every few seconds while
        resting there, so edits show up. Unvisited states keep the sketch. */
-    function snapshot(stopId) {
-      const thumb = dock.element.querySelector(`.lw-stop[data-stop="${stopId}"] .lw-thumb`);
+    function snapshot(map, stopId) {
+      const thumb = map.querySelector(`.lw-stop[data-stop="${stopId}"] .lw-thumb`);
       const stage = document.getElementById('stage');
       if (!thumb || !stage) return;
       const W = stage.clientWidth, H = stage.clientHeight;
@@ -1125,52 +1146,62 @@
       thumb.classList.add('has-live');
     }
     const shotAt = {};
-    let restPos = -1, restSince = 0;
 
-    // Live state: which page state is current, and how far through the scroll
-    let lastMini = '';
-    dockTick = () => {
-      if (dock.element.hidden) return;
-      // Once the intro has finished, scrolling down moves the timeline to Scroll
-      if (tlTab === 'intro') {
-        const it = DialKit.TimelineStore.getTransport('lw-intro-v2');
-        const done = !it || (!it.playing && it.time >= it.duration - 0.01);
-        const y = (E.lenis ? E.lenis.scroll : scrollY) / (E.H || innerHeight);
-        if (done && y > 0.02) {
-          tlTab = 'scroll';
-          try { localStorage.setItem('lw-timeline-tab', tlTab); } catch (e) {}
-          applyTimelineTabs();
-        }
-        return;
-      }
-      if (tlTab !== 'scroll') return;
-      const map = dock.element.querySelector('.lw-minimap');
-      if (!map) return;
+    // Live state per tab: which stop is current, progress, and snapshots
+    const lastMini = {};
+    let restKey = '', restSince = 0;
+    function updateMap(map, kind, pos, len, rested) {
       const H = E.H || innerHeight;
       const ar = ((document.getElementById('stage').clientWidth || innerWidth) / H).toFixed(3);
       if (map.style.getPropertyValue('--lw-page-ar') !== ar) map.style.setProperty('--lw-page-ar', ar);
-      const pos = Math.max(0, Math.min(STEP2, (E.lenis ? E.lenis.scroll : scrollY) / H));
-      const st = stops();
+      const st = STOPS[kind]();
       const near = st.reduce((a, b) => (Math.abs(b.at - pos) < Math.abs(a.at - pos) ? b : a));
-      // Snapshot once the page has rested at a state for a moment (intro finished)
       const now = performance.now();
-      if (Math.abs(pos - restPos) > 0.002) { restPos = pos; restSince = now; }
-      const intro = DialKit.TimelineStore.getTransport('lw-intro-v2');
-      const introDone = !intro || (!intro.playing && intro.time >= intro.duration - 0.01);
-      if (introDone && Math.abs(near.at - pos) < 0.01 && now - restSince > 400 && now - (shotAt[near.id] || 0) > 2500) {
-        shotAt[near.id] = now;
-        snapshot(near.id);
+      const shotKey = kind + near.id;
+      if (rested && Math.abs(near.at - pos) < (kind === 'intro' ? 0.04 : 0.01) && now - (shotAt[shotKey] || 0) > 2500) {
+        shotAt[shotKey] = now;
+        snapshot(map, near.id);
       }
-      const key = `${near.id}|${pos.toFixed(3)}|${st[1].at.toFixed(3)}`;
-      if (key === lastMini) return;
-      lastMini = key;
-      for (const b of map.children) {
+      const key = `${near.id}|${pos.toFixed(3)}|${st.map(x => x.at.toFixed(3)).join(',')}`;
+      if (key === lastMini[kind]) return;
+      lastMini[kind] = key;
+      for (const b of map.querySelectorAll('.lw-stop')) {
         const s2 = st.find(x => x.id === b.dataset.stop);
-        b.setAttribute('aria-current', String(b.dataset.stop === near.id && Math.abs(near.at - pos) < 0.08));
+        b.setAttribute('aria-current', String(b.dataset.stop === near.id && Math.abs(near.at - pos) < (kind === 'intro' ? 0.15 : 0.08)));
         b.querySelector('em').textContent = `${s2.at.toFixed(2)}s`;
       }
-      const bar = dock.element.querySelector('.lw-progress > i');
-      if (bar) bar.style.width = `${(pos / STEP2) * 100}%`;
+      const bar = map.nextElementSibling && map.nextElementSibling.querySelector('i');
+      if (bar) bar.style.width = `${Math.max(0, Math.min(1, pos / len)) * 100}%`;
+    }
+
+    dockTick = () => {
+      if (dock.element.hidden) return;
+      const map = dock.element.querySelector(`.lw-minimap[data-kind="${tlTab}"]`);
+      const it = TS.getTransport(INTRO_ID);
+      const introDone = !it || (!it.playing && it.time >= it.duration - 0.01);
+      const y = pageY();
+      const now = performance.now();
+      if (tlTab === 'intro') {
+        // Once the intro has finished, scrolling down moves the timeline to Scroll
+        if (introDone && y > 0.02) {
+          tlTab = 'scroll';
+          try { localStorage.setItem('lw-timeline-tab', tlTab); } catch (e) {}
+          applyTimelineTabs();
+          return;
+        }
+        if (!map || !it) return;
+        const k = `i${it.time.toFixed(3)}${it.playing}`;
+        if (k !== restKey) { restKey = k; restSince = now; }
+        // Snapshot while the page is at the top: a paused moment, or the play passing a stop
+        const rested = y < 0.005 && (it.playing || now - restSince > 300);
+        updateMap(map, 'intro', it.time, it.duration, rested);
+        return;
+      }
+      if (!map) return;
+      const pos = Math.max(0, Math.min(STEP2, y));
+      const k = `s${pos.toFixed(3)}`;
+      if (k !== restKey) { restKey = k; restSince = now; }
+      updateMap(map, 'scroll', pos, STEP2, introDone && now - restSince > 400);
     };
 
     let tlRaf = 0;
