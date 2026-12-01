@@ -193,6 +193,7 @@
     const canvasCss = document.createElement('style');
     canvasCss.textContent = `
       html.lw-canvas, html.lw-canvas body { background: #0e0e0e; }
+      html.lw-canvas #stage { transition: transform .25s cubic-bezier(.2,.7,.2,1); }
       /* Same ${GAP}px spacing for the inspector and the timeline */
       .dialkit-root { --dial-panel-inset: ${GAP}px; }
       /* The open inspector always runs the full height, however little it shows */
@@ -233,33 +234,36 @@
         if (pos !== lastBtn) { tlBtn.style.left = `${left}px`; tlBtn.style.bottom = `${bottom}px`; lastBtn = pos; }
       }
 
-      // Page area: the page reflows into the space the editor leaves free:
-      // left of the open inspector, above the open timeline. It keeps the
-      // full height while the timeline is closed (no top/bottom gap). The page
-      // lays out as if the window were that size (--vw1 / --vh1).
+      // Page area. The open inspector narrows the page (it reflows, like a
+      // narrower window). The open timeline does not squash it: the page keeps
+      // the window's full-height layout and is scaled down evenly to fit above
+      // the timeline, centred, so it keeps its real proportions.
       let area = '';
       if (panelOpen || d) {
         const aw = Math.round(panelOpen ? p.left - GAP : W);
-        const ah = Math.round(d ? d.top - GAP : Hh);
-        area = `${aw}x${ah}`;
+        const sc = d ? Math.min(1, (d.top - GAP) / Hh) : 1;
+        area = `${aw}x${Hh}x${sc.toFixed(4)}`;
       }
       if (dockTick) dockTick();
       if (area !== lastCanvas) {
         const st = stage.style;
         if (area) {
-          const [aw, ah] = area.split('x').map(Number);
+          const [aw, ah, sc] = area.split('x').map(Number);
           st.right = 'auto'; st.bottom = 'auto';
           st.width = `${aw}px`; st.height = `${ah}px`;
+          st.transformOrigin = '0 0';
+          st.transform = sc < 1 ? `translateX(${((aw - aw * sc) / 2).toFixed(1)}px) scale(${sc})` : '';
           root.style.setProperty('--vw1', `${aw / 100}px`);
           root.style.setProperty('--vh1', `${ah / 100}px`);
         } else {
-          st.right = st.bottom = st.width = st.height = '';
+          st.right = st.bottom = st.width = st.height = st.transform = st.transformOrigin = '';
           root.style.removeProperty('--vw1');
           root.style.removeProperty('--vh1');
         }
         root.classList.toggle('lw-canvas', !!area);
+        const sizeChanged = area.split('x').slice(0, 2).join('x') !== lastCanvas.split('x').slice(0, 2).join('x');
         lastCanvas = area;
-        measure();
+        if (sizeChanged) measure();
       }
     };
   }
