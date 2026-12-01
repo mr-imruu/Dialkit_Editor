@@ -189,10 +189,7 @@
     const GAP = 12;
     const stage = document.getElementById('stage');
     const canvasCss = document.createElement('style');
-    canvasCss.textContent = `
-      html.lw-canvas, html.lw-canvas body { background: #0e0e0e; }
-      html.lw-canvas #stage { border-radius: 10px; box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 12px 40px rgba(0,0,0,.45); }
-      #stage { transform-origin: 0 0; transition: transform .3s cubic-bezier(.2,.7,.2,1), border-radius .3s; }`;
+    canvasCss.textContent = `html.lw-canvas, html.lw-canvas body { background: #0e0e0e; }`;
     document.head.appendChild(canvasCss);
 
     let lastRight = -1, lastBtn = '', lastCanvas = '';
@@ -228,22 +225,32 @@
         if (pos !== lastBtn) { tlBtn.style.left = `${left}px`; tlBtn.style.bottom = `${bottom}px`; lastBtn = pos; }
       }
 
-      // Canvas: the page shrinks to make room for whatever editor UI is open,
-      // keeping its real layout, scaled and centred. Inspector open → space
-      // left of it; timeline open → space above it. With the inspector closed
-      // the page uses the full width (no empty inspector column).
-      let canvas = 'none';
+      // Page area: the page reflows into the space the editor leaves free:
+      // left of the open inspector, above the open timeline. It keeps the
+      // full height while the timeline is closed (no top/bottom gap). The page
+      // lays out as if the window were that size (--vw1 / --vh1).
+      let area = '';
       if (panelOpen || d) {
-        const fw = (panelOpen ? p.left - GAP : W - GAP) - GAP;
-        const fh = (d ? d.top - GAP : Hh - GAP) - GAP;
-        const sc = Math.max(0.1, Math.min(fw / W, fh / Hh));
-        const x = GAP + (fw - W * sc) / 2, y = GAP + (fh - Hh * sc) / 2;
-        canvas = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${sc.toFixed(4)})`;
+        const aw = Math.round(panelOpen ? p.left - GAP : W);
+        const ah = Math.round(d ? d.top - GAP : Hh);
+        area = `${aw}x${ah}`;
       }
-      if (canvas !== lastCanvas) {
-        stage.style.transform = canvas === 'none' ? '' : canvas;
-        root.classList.toggle('lw-canvas', canvas !== 'none');
-        lastCanvas = canvas;
+      if (area !== lastCanvas) {
+        const st = stage.style;
+        if (area) {
+          const [aw, ah] = area.split('x').map(Number);
+          st.right = 'auto'; st.bottom = 'auto';
+          st.width = `${aw}px`; st.height = `${ah}px`;
+          root.style.setProperty('--vw1', `${aw / 100}px`);
+          root.style.setProperty('--vh1', `${ah / 100}px`);
+        } else {
+          st.right = st.bottom = st.width = st.height = '';
+          root.style.removeProperty('--vw1');
+          root.style.removeProperty('--vh1');
+        }
+        root.classList.toggle('lw-canvas', !!area);
+        lastCanvas = area;
+        measure();
       }
     };
   }

@@ -16,4 +16,4 @@
 <script src="dialkit_editor/editor/dialkit-controls.js"></script>
 ```
 
-The page's `main.js` must expose `window.LumenWick` (the hooks the editor drives). Add `?dial=0` to the URL to hide the editor.
+The page's `main.js` must expose `window.LumenWick` (the hooks the editor drives) and size its layout from `#stage` and the `--vw1` / `--vh1` CSS variables, so the page can reflow beside the open editor. Add `?dial=0` to the URL to hide the editor.
