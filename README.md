@@ -44,25 +44,36 @@ its own file. This repository holds only the editor layer:
 Everything persists in the browser (localStorage for values, IndexedDB for
 uploaded fonts and video). Nothing is uploaded anywhere.
 
+## What's in the repo
+
+```
+dialkit-controls.js          the editor
+vendor/dialkit/
+  browser.global.js          DialKit 2.2.1 vanilla browser build (window.DialKit)
+  styles.css                 DialKit styles
+  LICENSE                    DialKit's MIT license (© Josh Puckett)
+```
+
+DialKit ships bundled, so nothing needs installing and there's no build step.
+
 ## Setup
 
-Load DialKit's browser build and stylesheet, then the page engine, then this
-file:
+Put this repo in your project as `dialkit_editor/`. Then load DialKit's
+stylesheet and browser build, then the page engine, then the editor:
 
 ```html
-<link rel="stylesheet" href="vendor/dialkit/styles.css">
+<link rel="stylesheet" href="dialkit_editor/vendor/dialkit/styles.css">
 …
-<script src="vendor/dialkit/browser.global.js"></script>
+<script src="dialkit_editor/vendor/dialkit/browser.global.js"></script>
 <script src="main.js"></script>
 <script src="dialkit_editor/dialkit-controls.js"></script>
 ```
 
-Copy DialKit's files from the npm package (`dialkit@^2.2.1`):
+To update DialKit later, copy the new build over the vendored files:
 
 ```bash
-npm i dialkit
-mkdir -p vendor/dialkit
-cp node_modules/dialkit/dist/vanilla/browser.global.js node_modules/dialkit/dist/vanilla/styles.css vendor/dialkit/
+npm i dialkit@latest
+cp node_modules/dialkit/dist/vanilla/browser.global.js node_modules/dialkit/dist/vanilla/styles.css dialkit_editor/vendor/dialkit/
 ```
 
 Add `?dial=0` to the URL to run the page without the editor.
