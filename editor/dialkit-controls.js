@@ -662,7 +662,9 @@
 
   const tabCss = document.createElement('style');
   tabCss.textContent = `
-    .lw-tabs { display: flex; gap: 2px; padding: 3px; margin: 2px 0 8px; border-radius: 9px;
+    /* The root header's version toolbar is hidden; the tabs take its place */
+    .dialkit-folder-root > .dialkit-panel-header .dialkit-panel-toolbar { display: none; }
+    .lw-tabs { display: flex; gap: 2px; padding: 3px; margin: 2px 0 10px; border-radius: 9px;
       background: rgba(255, 255, 255, .06); }
     .lw-tab { flex: 1; padding: 6px 8px; border: 0; border-radius: 7px; cursor: pointer;
       background: transparent; color: rgba(255, 255, 255, .55); font: inherit; font-size: 12px; font-weight: 500;
@@ -680,7 +682,12 @@
   function applyTabs() {
     const inner = dialRoot.element.querySelector('.dialkit-folder-root > .dialkit-folder-content > .dialkit-folder-inner');
     if (!inner) return;
-    let bar = inner.parentElement.querySelector(':scope > .lw-tabs');
+    // The tabs live inside the root header, which DialKit keeps pinned at the
+    // top while the inspector scrolls (and measures, so section titles pin
+    // just below them)
+    const header = dialRoot.element.querySelector('.dialkit-folder-root > .dialkit-panel-header');
+    if (!header) return;
+    let bar = header.querySelector(':scope > .lw-tabs');
     if (!bar) {
       bar = document.createElement('div');
       bar.className = 'lw-tabs';
@@ -705,7 +712,9 @@
         });
         bar.appendChild(b);
       }
-      inner.parentElement.insertBefore(bar, inner);
+      // Keep header gestures (collapse, panel drag) from firing on the tabs
+      for (const ev of ['pointerdown', 'mousedown', 'click']) bar.addEventListener(ev, e => e.stopPropagation());
+      header.appendChild(bar);
     }
     const tab = TABS.find(t => t.id === activeTab) || TABS[0];
     bar.querySelectorAll('.lw-tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab.id)));
