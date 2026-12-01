@@ -31,3 +31,5 @@ export type { TimelineMeta, TimelineClipMeta, TimelineClipTrackMeta, TimelineTra
 export type { TimelineClipConfig, TimelineClipCss, TimelineClipLoop, TimelineConfig, TimelineClipValues, TimelineGroupConfig, TimelineGroupValues, TimelinePropConfig, TimelinePropStepConfig, TimelineStepConfig, TimelineStepValues, DialTimelineValues } from '../timeline';
 export { createDialTimelineRoot, DialTimeline } from './DialTimeline';
 export type { DialTimelineHandle, DialTimelineOptions, DialTimelineProps } from './DialTimeline';
+export { createDialStudio } from './studio';
+export type { DialStudio, DialStudioOptions, StudioTab, StudioStop, StudioMap, StudioTimelineTab, StudioLayer, StudioLayers, StudioPage } from './studio';

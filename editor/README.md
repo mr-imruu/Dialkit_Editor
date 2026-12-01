@@ -1,6 +1,6 @@
 # Editor
 
-`dialkit-controls.js`: a live design editor built on this repo's DialKit.
+`dialkit-controls.js`: a live design editor for the Lumen & Wick page, built on this repo's DialKit and its `createDialStudio()` layout.
 
 - **Timeline** (bottom): Intro / Scroll tabs, one row per layer; drag a bar to retime it. Each tab has a live mini-map (Intro: Loader · Grow · Hero; Scroll: Hero · Peek · Grid): click a stop to go there.
 - **Inspector, Controls tab**: Text (base fonts, then a layers list; pick a layer to edit its words, font, weight, size, spacing, case, colour), Media (images, video, photo card), Colours, Debug.
