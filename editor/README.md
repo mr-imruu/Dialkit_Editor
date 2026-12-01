@@ -8,11 +8,35 @@
 
 ## Setup
 
+DialKit is a visual-editing tool, so load it only on your own machine. After `main.js`:
+
 ```html
-<link rel="stylesheet" href="dialkit_editor/dist/vanilla/styles.css">
-<script src="dialkit_editor/dist/vanilla/browser.global.js"></script>
-<script src="main.js"></script>
-<script src="dialkit_editor/editor/dialkit-controls.js"></script>
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search).get('dial');
+    var local = /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/.test(location.hostname);
+    if (q === '0' || !(local || q === '1')) return;   // live site: nothing loads
+    var css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = 'dialkit_editor/dist/vanilla/styles.css';
+    document.head.appendChild(css);
+    ['dialkit_editor/dist/vanilla/browser.global.js', 'dialkit_editor/editor/dialkit-controls.js'].forEach(function (src) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.async = false;   // DialKit first, then the editor
+      document.body.appendChild(s);
+    });
+  })();
+</script>
 ```
 
-The page's `main.js` must expose `window.LumenWick` (the hooks the editor drives) and size its layout from `#stage` and the `--vw1` / `--vh1` CSS variables, so the page can reflow beside the open editor. Add `?dial=0` to the URL to hide the editor.
+| Where | Editor |
+| --- | --- |
+| `localhost`, `127.0.0.1`, `*.localhost` | loads |
+| Any other host (the live site) | not loaded, no DialKit files requested |
+| `?dial=1` | loads anywhere (if the files are deployed) |
+| `?dial=0` | off, to preview what visitors see |
+
+Keep this folder out of the site's pushes and deploys: add `dialkit_editor/` to the site's `.gitignore` (and `.vercelignore` on Vercel).
+
+The page's `main.js` must expose `window.LumenWick` (the hooks the editor drives) and size its layout from `#stage` and the `--vw1` / `--vh1` CSS variables, so the page can reflow beside the open editor.
