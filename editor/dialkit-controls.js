@@ -677,7 +677,23 @@
       transition: background .15s, color .15s; }
     .lw-tab:hover { color: rgba(255, 255, 255, .85); }
     .lw-tab[aria-selected="true"] { background: rgba(255, 255, 255, .14); color: #fff; }
-    .lw-tab:focus-visible { outline: 2px solid rgba(255, 255, 255, .5); outline-offset: 1px; }`;
+    .lw-tab:focus-visible { outline: 2px solid rgba(255, 255, 255, .5); outline-offset: 1px; }
+
+    /* Section actions as icons beside the section title */
+    .dialkit-folder-section > .dialkit-folder-header .dialkit-panel-section-toolbar-clip { display: none !important; }
+    .dialkit-folder-section > .dialkit-folder-header > .dialkit-folder-header-top { display: flex; align-items: center; gap: 6px; }
+    .dialkit-folder-section > .dialkit-folder-header > .dialkit-folder-header-top > .dialkit-folder-title-row { flex: 1; min-width: 0; }
+    .lw-sec-actions { display: flex; align-items: center; gap: 2px; }
+    .dialkit-root .lw-sec-actions button {
+      width: 26px; height: 26px; min-width: 0; padding: 0; margin: 0; flex: none;
+      display: grid; place-items: center; border: 0; border-radius: 7px; cursor: pointer;
+      background: transparent; color: rgba(255, 255, 255, .55); font-size: 0; line-height: 0;
+      transition: background .15s, color .15s; }
+    .dialkit-root .lw-sec-actions button:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+    .dialkit-root .lw-sec-actions button[hidden] { display: none; }
+    .dialkit-root .lw-sec-actions button svg { width: 15px; height: 15px; margin: 0; flex: none; }
+    .dialkit-root .lw-sec-actions button > span { display: none; }
+    .dialkit-versions-actions:empty { display: none; }`;
   document.head.appendChild(tabCss);
 
   const sectionTitle = sec => {
@@ -685,7 +701,34 @@
     return t ? t.textContent.trim() : '';
   };
 
+  /* Copy parameters / Save version / All versions become icon buttons in a
+     row beside each section title, instead of two full-width rows. */
+  function compactSections() {
+    for (const sec of dialRoot.element.querySelectorAll('.dialkit-folder-section')) {
+      const top = sec.querySelector(':scope > .dialkit-folder-header > .dialkit-folder-header-top');
+      if (!top) continue;
+      let row = top.querySelector(':scope > .lw-sec-actions');
+      if (!row) {
+        row = document.createElement('div');
+        row.className = 'lw-sec-actions';
+        // Clicking an icon must not fold the section or drag the panel
+        for (const ev of ['pointerdown', 'mousedown', 'click']) row.addEventListener(ev, e => e.stopPropagation());
+        const chevron = top.querySelector(':scope > .dialkit-folder-icon');
+        top.insertBefore(row, chevron || null);
+      }
+      const copy = sec.querySelector(':scope > .dialkit-folder-header .dialkit-panel-section-toolbar > button');
+      const actions = sec.querySelector(':scope > .dialkit-folder-content .dialkit-versions-actions');
+      const wanted = [...(actions ? actions.children : []), copy].filter(Boolean);
+      for (const b of wanted) {
+        if (b.parentElement !== row) row.appendChild(b);
+        if (!b.title) b.title = (b.getAttribute('aria-label') || b.textContent || '').trim();
+        if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', b.title);
+      }
+    }
+  }
+
   function applyTabs() {
+    compactSections();
     const inner = dialRoot.element.querySelector('.dialkit-folder-root > .dialkit-folder-content > .dialkit-folder-inner');
     if (!inner) return;
     // The tabs live inside the root header, which DialKit keeps pinned at the
