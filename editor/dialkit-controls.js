@@ -129,6 +129,7 @@
 
   // Timeline dock: full width along the bottom. Panel: top-right, clear of it.
   let onDockVisibility = () => {};
+  let tlBtn = null;   // the round timeline toggle; rides on top of the dock
   const dock = reduce ? null : DialKit.createDialTimelineRoot({
     theme: 'dark', defaultVisible: false, defaultOpen: true,
     onVisibilityChange: v => onDockVisibility(v),   // also fires for DialKit's own "Toggle timeline"
@@ -141,7 +142,7 @@
     const css = document.createElement('style');
     css.textContent = `
       .lw-tl-toggle {
-        position: fixed; left: 16px; bottom: 16px; z-index: 9999;
+        position: fixed; left: 12px; bottom: 12px; z-index: 9999;
         width: 42px; height: 42px; border-radius: 50%;
         display: grid; place-items: center; padding: 0; cursor: pointer;
         background: rgb(33, 33, 33); color: rgba(255, 255, 255, .7);
@@ -164,6 +165,7 @@
     btn.innerHTML = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4h7M5 8h9M2 12h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
     document.body.appendChild(btn);
 
+    tlBtn = btn;
     let shown = false;
     const reflect = v => {
       shown = v;
@@ -172,8 +174,6 @@
       btn.title = v ? 'Hide timeline' : 'Show timeline';
     };
     onDockVisibility = reflect;
-    // The open dock starts to the right of the button so it never covers it
-    dock.element.style.left = `${16 + 42 + 12}px`;
     btn.addEventListener('click', () => { const next = !shown; dock.setVisible(next); reflect(next); });
     reflect(false);
   }
@@ -187,7 +187,7 @@
      under it. Collapsed (just the round button) → full width again. */
   if (dock) {
     const GAP = 12;
-    let lastRight = -1;
+    let lastRight = -1, lastBtn = '';
     dock.element.style.transition = 'right .25s cubic-bezier(.2,.7,.2,1)';
     E.frameHook = () => {
       const panelEl = dialRoot.element.querySelector('.dialkit-panel');
@@ -199,6 +199,19 @@
         if (overlaps) right = Math.round(innerWidth - p.left + GAP);
       }
       if (right !== lastRight) { dock.element.style.right = `${right}px`; lastRight = right; }
+
+      // Toggle sits on the dock's top-left edge and follows it as it resizes;
+      // with the dock hidden it rests where that edge would be.
+      if (tlBtn) {
+        let bottom = GAP, left = GAP;
+        if (!dock.element.hidden) {
+          const d = dock.element.getBoundingClientRect();
+          bottom = Math.round(innerHeight - d.top + 8);
+          left = Math.round(d.left);
+        }
+        const pos = `${left}px ${bottom}px`;
+        if (pos !== lastBtn) { tlBtn.style.left = `${left}px`; tlBtn.style.bottom = `${bottom}px`; lastBtn = pos; }
+      }
     };
   }
 
