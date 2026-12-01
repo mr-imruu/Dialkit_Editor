@@ -113,7 +113,8 @@ export function createPanelSectionTransition(folder: HTMLElement, initiallyOpen:
       const fullTarget = measurePanelHeight(root) + [...group.sections.values()].reduce(
         (delta, fold) => delta + fold.toContent - fold.fromContent + fold.toToolbar - fold.fromToolbar, 0,
       );
-      const limits = [window.innerHeight - 32, parseFloat(getComputedStyle(panel).maxHeight)];
+      const inset = parseFloat(getComputedStyle(panel).getPropertyValue('--dial-panel-inset')) || 16;
+      const limits = [window.innerHeight - 2 * inset, parseFloat(getComputedStyle(panel).maxHeight)];
       if (shell) limits.push(parseFloat(getComputedStyle(shell).maxHeight));
       const panelTo = Math.min(fullTarget, ...limits.filter(Number.isFinite));
       const scrollTo = Math.min(scrollFrom, Math.max(0, fullTarget - panelTo));

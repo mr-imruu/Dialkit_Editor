@@ -50,7 +50,8 @@
 .dialkit-panel {
   position: fixed;
   z-index: 9999;
-  max-height: calc(100vh - 32px);
+  /* Distance from the screen edges; set --dial-panel-inset to change it */
+  max-height: calc(100vh - 2 * var(--dial-panel-inset, 16px));
   overflow: visible;
 }
 
@@ -187,23 +188,23 @@
 
 /* Position variants */
 .dialkit-panel[data-position="top-right"] {
-  top: 16px;
-  right: 16px;
+  top: var(--dial-panel-inset, 16px);
+  right: var(--dial-panel-inset, 16px);
 }
 
 .dialkit-panel[data-position="top-left"] {
-  top: 16px;
-  left: 16px;
+  top: var(--dial-panel-inset, 16px);
+  left: var(--dial-panel-inset, 16px);
 }
 
 .dialkit-panel[data-position="bottom-right"] {
-  bottom: 16px;
-  right: 16px;
+  bottom: var(--dial-panel-inset, 16px);
+  right: var(--dial-panel-inset, 16px);
 }
 
 .dialkit-panel[data-position="bottom-left"] {
-  bottom: 16px;
-  left: 16px;
+  bottom: var(--dial-panel-inset, 16px);
+  left: var(--dial-panel-inset, 16px);
 }
 
 /* Folder */
