@@ -972,25 +972,27 @@
       .lw-tl-tab:hover { color: rgba(255,255,255,.85); }
       .lw-tl-tab[aria-selected="true"] { background: rgba(255,255,255,.14); color: #fff; }
       .lw-minimap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 2px 0 4px; }
-      .lw-stop { display: block; min-width: 0; padding: 0; border: 0; background: none;
+      .lw-stop { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 5px; border: 0; border-radius: 9px;
+        background: rgba(255,255,255,.04); transition: background .15s;
         cursor: pointer; color: rgba(255,255,255,.55); font: inherit; font-size: 11px; text-align: left; }
       .lw-stop:hover { color: #fff; }
-      .lw-thumb { display: block; position: relative; height: 46px; border-radius: 6px; overflow: hidden; background: #1b1918;
+      /* Thumbnail keeps the page's real shape (no stretching) */
+      .lw-thumb { display: block; flex: none; position: relative; height: 46px; aspect-ratio: var(--lw-page-ar, 1.6);
+        border-radius: 5px; overflow: hidden; background: #1b1918;
         outline: 1px solid rgba(255,255,255,.08); outline-offset: -1px; transition: outline-color .15s; }
       .lw-stop[aria-current="true"] { color: #fff; }
+      .lw-stop[aria-current="true"] { background: rgba(76,141,255,.14); }
       .lw-stop[aria-current="true"] .lw-thumb { outline: 1.5px solid #4c8dff; }
       .lw-thumb .ph1 { position: absolute; inset: 0; background: var(--poster) center 40% / cover no-repeat; }
       .lw-thumb .cream { position: absolute; left: 0; right: 0; bottom: 0; background: var(--cream, #f3e7d5); }
       .lw-thumb .ttl { position: absolute; left: 8%; height: 4px; border-radius: 2px; background: rgba(26,20,12,.75); }
       .lw-thumb .cell { position: absolute; border-radius: 2px; background-image: var(--sheet); background-size: 201.5% 201.5%; }
       .lw-thumb .card { position: absolute; border-radius: 2px; background: var(--card, #221d18); }
-      /* Name inside the thumbnail; its scroll time appears on hover */
-      .lw-tag { position: absolute; left: 6px; bottom: 6px; z-index: 2; display: flex; gap: 6px; align-items: center;
-        padding: 2px 7px; border-radius: 5px; background: rgba(12,11,10,.62); color: #fff; font-size: 11px; line-height: 16px;
-        -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-      .lw-tag b { font-weight: 500; }
-      .lw-tag em { font-style: normal; opacity: .7; display: none; }
-      .lw-stop:hover .lw-tag em, .lw-stop:focus-visible .lw-tag em { display: inline; }
+      /* Name and scroll time beside the thumbnail */
+      .lw-stop:hover { background: rgba(255,255,255,.08); }
+      .lw-tag { display: flex; flex-direction: column; gap: 1px; min-width: 0; text-align: left; line-height: 1.3; }
+      .lw-tag b { font-weight: 500; font-size: 12px; color: #fff; }
+      .lw-tag em { font-style: normal; font-size: 11px; color: rgba(255,255,255,.5); }
       .lw-progress { position: relative; height: 2px; margin: 2px 0 6px; border-radius: 1px; background: rgba(255,255,255,.1); }
       .lw-progress i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 1px; background: #4c8dff; }`;
     document.head.appendChild(tlCss);
@@ -1068,7 +1070,7 @@
             b.type = 'button';
             b.className = 'lw-stop';
             b.dataset.stop = st.id;
-            b.innerHTML = `<span class="lw-thumb">${thumbHTML[st.id]}<span class="lw-tag"><b>${st.label}</b><em></em></span></span>`;
+            b.innerHTML = `<span class="lw-thumb">${thumbHTML[st.id]}</span><span class="lw-tag"><b>${st.label}</b><em></em></span>`;
             b.setAttribute('aria-label', `Jump to ${st.label}`);
             b.addEventListener('click', () => jump(stops().find(x => x.id === st.id).at));
             map.appendChild(b);
@@ -1090,6 +1092,8 @@
       const map = dock.element.querySelector('.lw-minimap');
       if (!map) return;
       const H = E.H || innerHeight;
+      const ar = ((document.getElementById('stage').clientWidth || innerWidth) / H).toFixed(3);
+      if (map.style.getPropertyValue('--lw-page-ar') !== ar) map.style.setProperty('--lw-page-ar', ar);
       const pos = Math.max(0, Math.min(STEP2, (E.lenis ? E.lenis.scroll : scrollY) / H));
       const st = stops();
       const near = st.reduce((a, b) => (Math.abs(b.at - pos) < Math.abs(a.at - pos) ? b : a));
